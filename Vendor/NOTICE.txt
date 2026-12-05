@@ -1,0 +1,7 @@
+TagLib 2.1.1 (https://taglib.org/releases/taglib-2.1.1.tar.gz)
+LocalPress bundles TagLib source under its Mozilla Public License option. See
+COPYING.MPL, COPYING.LGPL and AUTHORS. The included C++ source files are
+unmodified upstream files. The two generated configuration headers enable
+MP4, APE, Vorbis and zlib support. utf8cpp is distributed under the license in
+utfcpp-LICENSE. AAC and ALAC test fixtures are from the same TagLib release.
+LocalPress supplies its own Objective-C++ bridge and synthetic MP3 fixture.

@@ -1,0 +1,78 @@
+# LocalPress
+
+LocalPress combines MediaPress link conversion with a native macOS workspace for preparing audio files for Apple Music. The supplied application runs on Apple Silicon with macOS 14 or later. Open `dist/LocalPress.app` in Finder.
+
+## The window
+
+LocalPress uses a standard macOS layout: a source-list sidebar, the library in the middle, and an inspector on the right (**View › Show Inspector**, ⌘I). The sidebar has **Library**, **Conversion**, **Browse** (collection types) and **Collections**, with the project switcher and **Export History** at the bottom. The toolbar holds Import, New Collection, the artwork/list switch, Sort, **Send or Export**, the inspector toggle and Search (⌘F). A Music-style player at the bottom previews tracks and shows workspace status. **LocalPress › Settings…** (⌘,) holds export defaults, the default conversion folder, storage locations and saved presets.
+
+The artwork view has a size slider in its corner. Hover a cover to preview it, double-click or press Space to play. The list view is a sortable table: click the **#**, **Title**, **Time** or **Date Added** headers, and Control-click the header to show or hide columns such as **Collection** and **Kind**. Drag rows to reorder, or drag tracks onto a collection (or **Ungrouped**) in the sidebar. Control-click a collection in the sidebar to edit, export or ungroup it.
+
+## Send tracks to Music or a folder
+
+The library opens in artwork view. Click a cover to select a track, or Command-click multiple covers. Click **Send or Export** in the toolbar, choose the destination, review the track count, then confirm. With no selection, the export uses all tracks in the current view. Collections organize tracks within a project. **Track Tools** stays at the bottom of the inspector.
+
+## From URL or local file to Music
+
+Open **Conversion › Convert** (⌘L). Paste a URL or choose local media files, select MP3 or M4A, and choose **Send to Music** under **After Conversion**. **Convert and Send to Music** queues conversion, imports the converted track into its original LocalPress project, prepares a verified copy and asks Music to add it. Export history records the result. For manual tag or artwork review, choose **Edit in Project** and use **Send or Export** after editing.
+
+For local FLAC, AIFF, WAV, Ogg and other media, choose **Add Files…** or drop them into the library to open the converter. M4A supports **Apple Lossless** for a lossless Music-compatible copy. **Also export a FLAC copy** queues a separate archive export. **Trim or split** accepts comma-separated ranges such as `0:05-0:30, 0:30-1:00`, producing one file per range. Source files are preserved.
+
+In the inspector’s **Track Tools** menu, **Tags from Filenames** previews title, artist and track number changes across the selection. **Look Up Metadata** searches MusicBrainz by title and artist, lets you choose a release and optionally fetches its cover. **Tracks › Edit Music Library Entry** searches local file tracks already in Music, shows current and proposed tags and updates the selected entry by its persistent library ID. The Music editor can also apply the selected LocalPress track’s tags and artwork.
+
+## Conversion queue and history
+
+Expand **Conversion** in the sidebar, then choose **Convert**, or press **⌘L**. **Queue** shows active and waiting jobs, and the Dock icon shows how many are pending. **Past Conversions** shows completed, cancelled and failed jobs, with actions to reveal files, open imported tracks or retry. Paste one or more HTTP or HTTPS media links separated by spaces or newlines. Choose a quality and export folder for MP3, M4A, FLAC, WAV, MP4 or MKV.
+
+Use **Convert and Add to Project** for MP3 or M4A to open the result in the track inspector. Each queued item remembers its original project. You can close the converter, edit tracks and switch projects while it works. Use **Convert** for export only. Completed files can be revealed in Finder.
+
+LocalPress imports embedded tags and available source title, artist, album and artwork. The inspector lists the uploader separately. For a previously exported link, the queue offers **Use Existing File** or **Convert Again**. Failed items can be retried individually. Queue history saves alongside the workspace. Direct Music delivery is optional.
+
+The Apple Silicon app includes its Python interpreter, TLS dependencies, downloader and FFmpeg. Rebuilding it requires the Python.org 3.13 framework on the build Mac.
+
+## Organize a collection
+
+1. Drop MP3 or M4A files or a folder into the track list. **Add Files…** (⌘O) also opens a native picker. M4A supports AAC and Apple Lossless.
+2. Select tracks with Shift or Command. Edit their tags in the inspector, or drop JPEG or PNG artwork onto the cover. Mixed fields show **Mixed values**. A field applies to the selection when you press Return or move to another field, and each edit is one Undo step.
+3. Use **New Collection** (⌘G) to create a collection, set its album tag and optionally number the tracks. The **Collection** inspector changes shared values. The **Tracks** inspector sets individual overrides. Control-click a field to clear it or restore inheritance. A link icon marks a value inherited from the collection; a pencil marks a track-specific override. Independent tracks can go straight to delivery.
+4. Reorder tracks within a collection by dragging onto a row, or use **Move Up** and **Move Down** in the row menu. **Number Sequentially** numbers the selection separately for each disc. Enter track and disc totals as pairs, for example `2/12` and `1/2`.
+5. Choose **Send or Export** (⌘Return). It acts on the selection, or on all visible tracks if the selection is empty. Choose Music, a folder, or both. Byte-identical duplicate skipping is optional. Similar titles and artists appear under **Possible Duplicates** for review.
+6. Open **Export History** (⇧⌘Y) to see each result or reveal its prepared file in Finder. If Music denies Automation access, you can drag the prepared copy into Music yourself. A **Check Music** entry represents an interrupted handoff. Check the library before retrying.
+
+The project menu at the bottom of the sidebar switches projects. Changes save automatically. The list supports source preview, and the artwork grid shows shared collections and standalone tracks. The one-second silent sample in `Examples/Press Check.mp3` includes original cover artwork.
+
+## Collection metadata
+
+Open a collection and choose **Collection** in the inspector to edit its shared artwork, artist, album, album artist and other tags. Member tracks inherit each shared field unless it has a track-specific edit. On the **Tracks** tab, Control-click a field and choose **Use Collection Value** to restore inheritance. For artwork, choose **Artwork › Use Collection or Original Artwork**. Different track titles and numbers stay individual by default.
+
+## Editing and review
+
+- Drop a folder into the library to review its suggested collection name, album artist, artwork and track order (drag to reorder). Choose **Keep Tracks Ungrouped** to finish a plain import.
+- In the track inspector, open the **Collection** menu. Choose **New Collection…** to create a collection with the selected tracks. Choosing an existing collection previews album, album artist and artwork side by side. Uncheck individual fields to preserve their current values across the selection.
+- Drop artwork on the inspector or choose **Artwork › Edit Artwork…**. Crop, zoom or drag to reposition, inspect the full-size image and apply the result.
+- In **Possible Duplicates**, Command-click two entries and choose **Compare** in the toolbar. Preview each recording and compare its tags. Keeping one removes the other workspace entry and supports Undo.
+- **Send or Export** lists missing artwork, missing album artists and numbering issues. Click an issue to edit the affected tracks.
+- In **Conversion › Convert**, choose format, quality, destination and whether to add the output to the project. **Presets › Save Current Settings as Preset…** stores the combination for reuse; manage presets in Settings.
+
+## Local storage and integrity
+
+Projects, deduplicated artwork, delivery receipts and prepared Music files live under `~/Library/Application Support/LocalPress/`. Workspace data uses atomic JSON files. Removing a track from a project only removes its workspace entry. Keep the prepared files available because Music can reference them in place.
+
+TagLib edits a new copy. Before publishing it, LocalPress checks its source hash, reopens its tags, verifies requested artwork changes, compares the encoded audio digest and audio properties, and decodes the resulting stream. Existing destination files receive unique sibling names. Each Music handoff is journaled before the Apple Event and updated after Music responds. Tag editing and encoding run locally. Link conversion downloads the source from its host.
+
+## Build and test
+
+Install Swift 6.1 or later and the macOS SDK from Xcode or Command Line Tools. TagLib and utf8cpp source are bundled, so the build can run offline.
+
+```sh
+./Scripts/swift.sh test --disable-xctest
+./Scripts/package.sh
+```
+
+Keep the sibling MediaPress project available when rebuilding so the package script can copy its converter and dependencies. The package script produces the app for the host architecture and applies a local ad-hoc signature. Public distribution requires Developer ID signing and notarization. The fixture tests use native macOS audio codecs and temporary directories. They exercise a recursive 100-track batch with one additional corrupt file, shared metadata and overrides, tag and artwork round trips, source and encoded audio preservation, filename collisions, and a simulated Music denial.
+
+## Release scope
+
+The tag editor supports MP3, AAC in M4A, and ALAC in M4A. Direct tag editing covers MP3 and M4A. Other supported input formats can be converted to working copies. The 10,000-track capacity, startup, and idle resource targets still require benchmarking. Music verification covers the local desktop library. Cloud matching and device sync depend on Music.
+
+The Swift package separates the interface (`Sources/LocalPress/App`, `Model`, `Views`), media and delivery services (`LocalPressCore`), and the Objective-C++ TagLib bridge. The 0.7.2 interface sources are kept in `Legacy/` for reference. Dependency notices are in `Vendor/` and in the app bundle.
