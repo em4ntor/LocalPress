@@ -1,0 +1,19 @@
+{
+  "name": "localpress-launch-video",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "music": "node scripts/soundtrack.mjs",
+    "studio": "remotion studio src/index.ts",
+    "still": "remotion still src/index.ts Launch",
+    "render": "remotion render src/index.ts Launch out/LocalPress-Launch-4K60.mp4 --codec h264 --crf 16 --concurrency 8"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.548",
+    "@types/react": "^19.3.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "remotion": "^4.0.548",
+    "typescript": "^7.0.2"
+  }
+}
