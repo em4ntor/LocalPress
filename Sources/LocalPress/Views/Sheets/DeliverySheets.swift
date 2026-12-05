@@ -71,7 +71,7 @@ struct DeliverySheet: View {
                 .foregroundStyle(.secondary)
                 .font(.callout)
             }
-            .sheetForm(maxHeight: 480)
+            .sheetForm(height: formHeight(review: max(1, issues.count) + min(4, errors.count), custom: custom))
         } footer: {
             Spacer()
             Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
@@ -79,8 +79,16 @@ struct DeliverySheet: View {
                 model.deliver(skip: skip)
             }
             .keyboardShortcut(.defaultAction)
-            .disabled(!errors.isEmpty || tracks.isEmpty)
+            .disabled(!errors.isEmpty || tracks.isEmpty || model.export != nil)
         }
+    }
+
+    /// Destination section plus one row per review line and note; long reviews scroll.
+    private func formHeight(review: Int, custom: Bool) -> CGFloat {
+        var rows = review + 2
+        if model.destination != .folder { rows += 2 }   // skip toggle and the Music note
+        if custom { rows += 1 }
+        return min(540, 222 + 38 * CGFloat(rows))
     }
 
     private func summary(_ tracks: [Track]) -> String {
@@ -125,6 +133,7 @@ struct HistorySheet: View {
                                     .buttonStyle(.borderless)
                                     .font(.title3)
                                     .help("Show prepared file in Finder")
+                                    .accessibilityLabel("Show in Finder")
                             }
                         }
                         .padding(.vertical, 4)

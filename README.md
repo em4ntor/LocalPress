@@ -6,17 +6,21 @@ LocalPress combines MediaPress link conversion with a native macOS workspace for
 
 LocalPress uses a standard macOS layout: a source-list sidebar, the library in the middle, and an inspector on the right (**View › Show Inspector**, ⌘I). The sidebar has **Library**, **Conversion**, **Browse** (collection types) and **Collections**, with the project switcher and **Export History** at the bottom. The toolbar holds Import, New Collection, the artwork/list switch, Sort, **Send or Export**, the inspector toggle and Search (⌘F). A Music-style player at the bottom previews tracks and shows workspace status. **LocalPress › Settings…** (⌘,) holds export defaults, the default conversion folder, storage locations and saved presets.
 
-The artwork view has a size slider in its corner. Hover a cover to preview it, double-click or press Space to play. The list view is a sortable table: click the **#**, **Title**, **Time** or **Date Added** headers, and Control-click the header to show or hide columns such as **Collection** and **Kind**. Drag rows to reorder, or drag tracks onto a collection (or **Ungrouped**) in the sidebar. Control-click a collection in the sidebar to edit, export or ungroup it.
+The artwork view has a size slider in its corner. Hover a cover to preview it, double-click or press Space to play. Arrow keys move the selection through the grid; hold Shift to extend it. The list view is a sortable table: click the **#**, **Title**, **Time** or **Date Added** headers, and Control-click the header to show or hide columns such as **Collection** and **Kind**. Drag rows to reorder, or drag tracks onto a collection (or **Ungrouped**) in the sidebar. Control-click a collection in the sidebar to edit, export or ungroup it.
+
+**Edit › Undo** (⌘Z) undoes typing while a text field is being edited, and workspace changes (tag edits, collections, reordering, imports) otherwise.
+
+On macOS 26, when built with Xcode 26 or later, floating controls such as the player display and artwork size slider use Liquid Glass. Older systems and toolchains get the standard materials.
 
 ## Send tracks to Music or a folder
 
-The library opens in artwork view. Click a cover to select a track, or Command-click multiple covers. Click **Send or Export** in the toolbar, choose the destination, review the track count, then confirm. With no selection, the export uses all tracks in the current view. Collections organize tracks within a project. **Track Tools** stays at the bottom of the inspector.
+The library opens in artwork view. Click a cover to select a track, or Command-click multiple covers. Click **Send or Export** in the toolbar, choose the destination, review the track count, then confirm. The window stays usable while tracks are exported: the player area shows progress and a **Stop** button, which finishes the current track and stops before the next. With no selection, the export uses all tracks in the current view. Collections organize tracks within a project. **Track Tools** stays at the bottom of the inspector.
 
 ## From URL or local file to Music
 
 Open **Conversion › Convert** (⌘L). Paste a URL or choose local media files, select MP3 or M4A, and choose **Send to Music** under **After Conversion**. **Convert and Send to Music** queues conversion, imports the converted track into its original LocalPress project, prepares a verified copy and asks Music to add it. Export history records the result. For manual tag or artwork review, choose **Edit in Project** and use **Send or Export** after editing.
 
-For local FLAC, AIFF, WAV, Ogg and other media, choose **Add Files…** or drop them into the library to open the converter. M4A supports **Apple Lossless** for a lossless Music-compatible copy. **Also export a FLAC copy** queues a separate archive export. **Trim or split** accepts comma-separated ranges such as `0:05-0:30, 0:30-1:00`, producing one file per range. Source files are preserved.
+For local FLAC, AIFF, WAV, Ogg and other media, choose **Add Files…** or drop them into the library to open the converter. M4A supports **Apple Lossless** for a lossless Music-compatible copy. **Also export a FLAC copy** queues a separate archive export. **Trim or split** accepts comma-separated ranges such as `0:05-0:30, 0:30-1:00`, producing one file per range. For local files, **Edit Visually…** shows the waveform: drag across it to add a range, drag a range's edge to adjust it, click to move the playhead, press Space to listen and Delete to remove the selected range. **Tracks › Trim or Convert…** opens the converter with the selected tracks. Source files are preserved.
 
 In the inspector’s **Track Tools** menu, **Tags from Filenames** previews title, artist and track number changes across the selection. **Look Up Metadata** searches MusicBrainz by title and artist, lets you choose a release and optionally fetches its cover. **Tracks › Edit Music Library Entry** searches local file tracks already in Music, shows current and proposed tags and updates the selected entry by its persistent library ID. The Music editor can also apply the selected LocalPress track’s tags and artwork.
 
@@ -49,7 +53,7 @@ Open a collection and choose **Collection** in the inspector to edit its shared 
 
 - Drop a folder into the library to review its suggested collection name, album artist, artwork and track order (drag to reorder). Choose **Keep Tracks Ungrouped** to finish a plain import.
 - In the track inspector, open the **Collection** menu. Choose **New Collection…** to create a collection with the selected tracks. Choosing an existing collection previews album, album artist and artwork side by side. Uncheck individual fields to preserve their current values across the selection.
-- Drop artwork on the inspector or choose **Artwork › Edit Artwork…**. Crop, zoom or drag to reposition, inspect the full-size image and apply the result.
+- Drop artwork on the inspector or choose **Artwork › Edit Artwork…** (also **Tracks › Edit Artwork…**). Crop, zoom and drag the image to reposition, inspect the full-size image and apply the result.
 - In **Possible Duplicates**, Command-click two entries and choose **Compare** in the toolbar. Preview each recording and compare its tags. Keeping one removes the other workspace entry and supports Undo.
 - **Send or Export** lists missing artwork, missing album artists and numbering issues. Click an issue to edit the affected tracks.
 - In **Conversion › Convert**, choose format, quality, destination and whether to add the output to the project. **Presets › Save Current Settings as Preset…** stores the combination for reuse; manage presets in Settings.
@@ -67,6 +71,12 @@ Install Swift 6.1 or later and the macOS SDK from Xcode or Command Line Tools. T
 ```sh
 ./Scripts/swift.sh test --disable-xctest
 ./Scripts/package.sh
+```
+
+The scripts use the active developer directory (`xcode-select -p`). To build with a specific Xcode, such as Xcode 26 for the Liquid Glass look, set `DEVELOPER_DIR`:
+
+```sh
+DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./Scripts/package.sh
 ```
 
 Keep the sibling MediaPress project available when rebuilding so the package script can copy its converter and dependencies. The package script produces the app for the host architecture and applies a local ad-hoc signature. Public distribution requires Developer ID signing and notarization. The fixture tests use native macOS audio codecs and temporary directories. They exercise a recursive 100-track batch with one additional corrupt file, shared metadata and overrides, tag and artwork round trips, source and encoded audio preservation, filename collisions, and a simulated Music denial.

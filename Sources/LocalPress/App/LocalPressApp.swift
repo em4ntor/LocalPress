@@ -30,6 +30,13 @@ struct AppCommands: Commands {
     @ObservedObject var model: Workspace
     @ObservedObject var player: PreviewPlayer
 
+    /// The artwork every selected track shows, when they all show the same one.
+    private var sharedCover: String? {
+        let keys = Set(model.selected.map { model.project.cover(for: $0) ?? "" })
+        guard keys.count == 1, let key = keys.first, !key.isEmpty else { return nil }
+        return key
+    }
+
     var body: some Commands {
         SidebarCommands()
         CommandGroup(replacing: .newItem) {
@@ -42,13 +49,9 @@ struct AppCommands: Commands {
         CommandGroup(replacing: .saveItem) {
             Button("Save Workspace") { model.save(immediately: true) }.keyboardShortcut("s").disabled(model.busy)
             Button("Export Prepared Files…") { model.destination = .folder; model.sheet = .delivery }
-                .keyboardShortcut("e").disabled(model.busy || model.targets.isEmpty)
+                .keyboardShortcut("e").disabled(model.busy || model.targets.isEmpty || model.export != nil)
             Divider()
             Button("Export History") { model.sheet = .history }.keyboardShortcut("y", modifiers: [.command, .shift])
-        }
-        CommandGroup(replacing: .undoRedo) {
-            Button("Undo Workspace Change") { model.undo() }.keyboardShortcut("z").disabled(!model.canUndo)
-            Button("Redo Workspace Change") { model.redo() }.keyboardShortcut("z", modifiers: [.command, .shift]).disabled(!model.canRedo)
         }
         CommandGroup(before: .sidebar) {
             Picker("View", selection: Binding(get: { model.grid }, set: { model.grid = $0; model.conversionPage = nil })) {
@@ -75,6 +78,14 @@ struct AppCommands: Commands {
             Button("Look Up Metadata…") { model.sheet = .catalog }.disabled(model.selected.count != 1 || model.busy)
             Button("Edit Music Library Entry…") { model.sheet = .musicLibrary }.disabled(model.busy)
             Divider()
+            Button("Edit Artwork…") {
+                if let key = sharedCover { model.importCover(model.media.coverURL(key)) }
+            }.disabled(model.busy || sharedCover == nil)
+            Button("Trim or Convert…") {
+                model.conversionFiles = model.selected.map(\.source)
+                model.conversionPage = .convert
+            }.disabled(model.busy || model.selected.isEmpty)
+            Divider()
             Button("Create Collection from Selection…") { model.sheet = .group }
                 .keyboardShortcut("g").disabled(model.busy || model.selection.isEmpty)
             Button("Ungroup Selection") { model.moveTo(nil) }
@@ -83,7 +94,7 @@ struct AppCommands: Commands {
             Button("Compare Two Tracks…") { model.sheet = .compare }.disabled(model.selected.count != 2 || model.busy)
             Divider()
             Button("Send or Export…") { model.sheet = .delivery }
-                .keyboardShortcut(.return).disabled(model.conversionPage != nil || model.busy || model.targets.isEmpty)
+                .keyboardShortcut(.return).disabled(model.conversionPage != nil || model.busy || model.targets.isEmpty || model.export != nil)
         }
         CommandMenu("Controls") {
             Button(player.playing ? "Pause" : "Play") {

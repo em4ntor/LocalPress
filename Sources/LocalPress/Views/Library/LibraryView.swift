@@ -116,7 +116,7 @@ struct LibraryToolbar: ToolbarContent {
                 Label("Send or Export", systemImage: "square.and.arrow.up")
             }
             .help("Send tracks to Apple Music or save tagged copies to a folder")
-            .disabled(model.targets.isEmpty || model.busy)
+            .disabled(model.targets.isEmpty || model.busy || model.export != nil)
             Button { model.inspector.toggle() } label: {
                 Label("Inspector", systemImage: "sidebar.right")
             }

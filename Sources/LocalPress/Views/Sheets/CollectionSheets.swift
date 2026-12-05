@@ -55,7 +55,7 @@ struct AssignmentSheet: View {
                         Text("Track-specific edits always take priority over collection defaults.")
                     }
                 }
-                .sheetForm(maxHeight: 400)
+                .sheetForm(height: Self.formHeight(rows: tracks.count > 1 ? 1 : 0, sections: tracks.count > 1 ? 2 : 1, extra: 300))
             }
         } footer: {
             Spacer()

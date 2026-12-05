@@ -6,6 +6,7 @@ struct MainWindow: View {
     @EnvironmentObject var model: Workspace
     @EnvironmentObject var player: PreviewPlayer
     @StateObject private var draft = ConversionDraft()
+    @Environment(\.undoManager) private var undoManager
     @State private var columns = NavigationSplitViewVisibility.all
 
     private var showsInspector: Binding<Bool> {
@@ -63,6 +64,8 @@ struct MainWindow: View {
             for url in model.conversionFiles where !draft.files.contains(url) { draft.files.append(url) }
             model.conversionFiles = []
         }
+        .onAppear { model.undoManager = undoManager }
+        .onChange(of: undoManager) { model.undoManager = undoManager }
         .onChange(of: model.library.current) { player.stop() }
         .onChange(of: model.search) { if !model.search.isEmpty { model.conversionPage = nil } }
         .onChange(of: player.failure) {

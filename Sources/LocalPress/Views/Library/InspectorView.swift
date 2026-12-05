@@ -82,7 +82,7 @@ struct InspectorView: View {
                 if coverKeys.count > 1 {
                     Text("Mixed Artwork").font(.callout.weight(.medium))
                         .padding(.horizontal, 10).padding(.vertical, 5)
-                        .background(.regularMaterial, in: Capsule())
+                        .floatingSurface(.capsule)
                 }
             }
             .dropDestination(for: URL.self) { urls, _ in

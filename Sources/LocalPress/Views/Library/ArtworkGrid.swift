@@ -6,12 +6,30 @@ struct ArtworkGrid: View {
     @EnvironmentObject var model: Workspace
     @EnvironmentObject var player: PreviewPlayer
     @State private var anchor: UUID?
+    @State private var cursor: UUID?
+    @State private var width: CGFloat = 0
+    @FocusState private var focused: Bool
     @AppStorage("artworkTileSize") private var tileSize = 150.0
+
+    private static let spacing: CGFloat = 22
+    private static let inset: CGFloat = 24
+
+    /// Columns an adaptive grid lays out for a given width: floor((available + spacing) / (minimum + spacing)).
+    static func columns(width: CGFloat, tile: CGFloat) -> Int {
+        max(1, Int((width - inset * 2 + spacing) / (tile + spacing)))
+    }
+    /// Index reached by an arrow key, clamped to the grid. With nothing selected, any key starts at the first item.
+    static func step(from index: Int?, by delta: Int, count: Int) -> Int? {
+        guard count > 0 else { return nil }
+        guard let index else { return 0 }
+        return min(count - 1, max(0, index + delta))
+    }
 
     var body: some View {
         let tracks = model.visible
+        ScrollViewReader { proxy in
         ScrollView {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: tileSize, maximum: tileSize * 1.4), spacing: 22, alignment: .top)],
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: tileSize, maximum: tileSize * 1.4), spacing: Self.spacing, alignment: .top)],
                       alignment: .leading, spacing: 26) {
                 if case .kind = model.scope {
                     collections(tracks)
@@ -25,7 +43,8 @@ struct ArtworkGrid: View {
                                     playing: player.isPlaying(track),
                                     duplicate: model.duplicateIDs.contains(track.id),
                                     play: { player.toggle(track) })
-                            .onTapGesture { select(track, in: tracks) }
+                            .id(track.id)
+                            .onTapGesture { focused = true; select(track, in: tracks) }
                             .simultaneousGesture(TapGesture(count: 2).onEnded { player.toggle(track) })
                             .draggable(track.id.uuidString) {
                                 CoverView(url: model.project.cover(for: track).map(model.media.coverURL), large: true)
@@ -38,11 +57,16 @@ struct ArtworkGrid: View {
                     }
                 }
             }
-            .padding(.horizontal, 24).padding(.vertical, 20)
+            .padding(.horizontal, Self.inset).padding(.vertical, 20)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .background {
-            Color.clear.contentShape(Rectangle()).onTapGesture { model.selection = [] }
+            GeometryReader { geometry in
+                Color.clear.contentShape(Rectangle())
+                    .onTapGesture { focused = true; model.selection = [] }
+                    .onAppear { width = geometry.size.width }
+                    .onChange(of: geometry.size.width) { width = geometry.size.width }
+            }
         }
         .overlay(alignment: .bottomTrailing) {
             Slider(value: $tileSize, in: 110...240) {
@@ -56,18 +80,51 @@ struct ArtworkGrid: View {
             .controlSize(.mini)
             .frame(width: 130)
             .padding(.horizontal, 10).padding(.vertical, 6)
-            .background(.regularMaterial, in: Capsule())
+            .floatingSurface(.capsule, interactive: true)
             .padding(12)
             .help("Artwork size")
         }
         .focusable()
         .focusEffectDisabled()
+        .focused($focused)
+        .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
+            if case .kind = model.scope { return .ignored }
+            let columns = Self.columns(width: width, tile: tileSize)
+            let delta: Int
+            switch press.key {
+            case .leftArrow: delta = -1
+            case .rightArrow: delta = 1
+            case .upArrow: delta = -columns
+            default: delta = columns
+            }
+            move(by: delta, extend: press.modifiers.contains(.shift), in: tracks, proxy: proxy)
+            return .handled
+        }
         .onDeleteCommand { if !model.selection.isEmpty { model.remove() } }
         .onCommand(#selector(NSResponder.selectAll(_:))) { model.selection = Set(tracks.map(\.id)) }
         .onKeyPress(.space) {
             guard let track = model.selected.first ?? tracks.first else { return .ignored }
             player.toggle(track); return .handled
         }
+        .onAppear { focused = true }
+        }
+    }
+
+    private func move(by delta: Int, extend: Bool, in tracks: [Track], proxy: ScrollViewProxy) {
+        let ids = tracks.map(\.id)
+        let start = (cursor.flatMap { model.selection.contains($0) ? $0 : nil } ?? anchor)
+            .flatMap { ids.firstIndex(of: $0) } ?? ids.firstIndex { model.selection.contains($0) }
+        guard let next = Self.step(from: start, by: delta, count: ids.count) else { return }
+        let id = ids[next]
+        if extend, let anchor, let a = ids.firstIndex(of: anchor) {
+            model.selection = Set(ids[min(a, next)...max(a, next)])
+        } else {
+            model.selection = [id]
+            anchor = id
+        }
+        cursor = id
+        model.sharedScope = false
+        withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(id) }
     }
 
     @ViewBuilder private func collections(_ tracks: [Track]) -> some View {
@@ -106,6 +163,7 @@ struct ArtworkGrid: View {
         } else {
             model.selection = [track.id]; anchor = track.id
         }
+        cursor = track.id
         model.sharedScope = false
     }
 }
@@ -137,8 +195,8 @@ private struct ArtworkTile: View {
                                 .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(.white)
                                 .frame(width: 30, height: 30)
-                                .background(.black.opacity(0.55), in: Circle())
-                                .background(.ultraThinMaterial, in: Circle())
+                                .background(.black.opacity(0.45), in: Circle())
+                                .floatingSurface(.circle, interactive: true)
                         }
                         .buttonStyle(.plain)
                         .padding(8)

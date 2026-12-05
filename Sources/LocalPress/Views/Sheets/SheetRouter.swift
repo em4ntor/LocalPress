@@ -79,7 +79,7 @@ struct NameSheet: View {
                     }
                 }
             }
-            .sheetForm(maxHeight: kind == .project ? 90 : 220)
+            .sheetForm(height: Self.formHeight(rows: kind == .project ? 1 : kind == .group ? 4 : 3))
         } footer: {
             Spacer()
             Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)

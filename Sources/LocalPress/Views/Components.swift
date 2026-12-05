@@ -137,12 +137,17 @@ struct SheetScaffold<Content: View, Footer: View>: View {
 }
 
 extension View {
-    /// Grouped form sized for a sheet: it scrolls past `maxHeight` and otherwise hugs its content.
-    func sheetForm(minHeight: CGFloat = 120, maxHeight: CGFloat = 460) -> some View {
+    /// Grouped form for a sheet. Forms scroll and don't report a fitting height,
+    /// so each sheet passes the height of its rows; anything taller scrolls.
+    func sheetForm(height: CGFloat) -> some View {
         formStyle(.grouped)
             .scrollContentBackground(.hidden)
-            .frame(minHeight: minHeight, idealHeight: maxHeight, maxHeight: maxHeight)
-            .fixedSize(horizontal: false, vertical: true)
+            .frame(height: height)
+    }
+
+    /// Height of a grouped form with `rows` standard rows split over `sections` sections.
+    static func formHeight(rows: Int, sections: Int = 1, extra: CGFloat = 0) -> CGFloat {
+        CGFloat(rows) * 37 + CGFloat(sections) * 22 + 16 + extra
     }
 
     func dropHighlight(_ active: Bool, cornerRadius: CGFloat = 8) -> some View {
@@ -186,3 +191,44 @@ func choosePanel(directories: Bool = false, files: Bool = true, multiple: Bool =
 }
 
 import UniformTypeIdentifiers
+
+// MARK: - Liquid Glass
+
+/// Floating controls use Liquid Glass when the app is built with the macOS 26 SDK (Xcode 26, Swift 6.2)
+/// and runs on macOS 26 or later; otherwise they use the regular material.
+enum FloatingShape { case capsule, circle, rounded(CGFloat) }
+
+extension View {
+    @ViewBuilder func floatingSurface(_ shape: FloatingShape, interactive: Bool = false) -> some View {
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, *) {
+            switch shape {
+            case .capsule: glassEffect(interactive ? .regular.interactive() : .regular, in: Capsule())
+            case .circle: glassEffect(interactive ? .regular.interactive() : .regular, in: Circle())
+            case .rounded(let radius):
+                glassEffect(interactive ? .regular.interactive() : .regular, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            }
+        } else {
+            materialSurface(shape)
+        }
+        #else
+        materialSurface(shape)
+        #endif
+    }
+
+    @ViewBuilder private func materialSurface(_ shape: FloatingShape) -> some View {
+        switch shape {
+        case .capsule: background(.regularMaterial, in: Capsule())
+        case .circle: background(.ultraThinMaterial, in: Circle())
+        case .rounded(let radius): background(.regularMaterial, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+        }
+    }
+
+    /// True when this build carries the macOS 26 look.
+    static var usesLiquidGlass: Bool {
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, *) { return true }
+        #endif
+        return false
+    }
+}

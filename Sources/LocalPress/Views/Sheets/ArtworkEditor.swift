@@ -72,20 +72,28 @@ struct ArtworkEditor: View {
                 .contentShape(Rectangle())
                 .gesture(dragGesture(image, rect))
                 .help(crop ? "Drag to reposition" : "")
+                .accessibilityElement()
+                .accessibilityLabel("Artwork crop")
+                .accessibilityAdjustableAction { direction in
+                    guard crop else { return }
+                    x = min(1, max(0, x + (direction == .increment ? 0.1 : -0.1)))
+                }
             VStack(spacing: 14) {
                 thumbnail(shown, 96, "Grid")
                 thumbnail(shown, 32, "List")
             }
         }
         Form {
-            Toggle("Crop to square", isOn: $crop.animation())
-            if crop {
-                Slider(value: $zoom, in: 1...4) { Text("Zoom") }
-                Slider(value: $x) { Text("Horizontal") }
-                Slider(value: $y) { Text("Vertical") }
+            Section {
+                Toggle("Crop to square", isOn: $crop.animation())
+                if crop {
+                    Slider(value: $zoom, in: 1...4) { Text("Zoom") }
+                }
+            } footer: {
+                if crop { Text("Drag the artwork to move the crop.") }
             }
         }
-        .sheetForm(maxHeight: crop ? 190 : 60)
+        .sheetForm(height: Self.formHeight(rows: crop ? 2 : 1, extra: crop ? 22 : 0))
     }
 
     private func dragGesture(_ image: CGImage, _ rect: CGRect) -> some Gesture {

@@ -41,6 +41,7 @@ private struct ConvertForm: View {
     @State private var error = ""
     @State private var dropping = false
     @State private var savingPreset = false
+    @State private var trimming = false
 
     private var qualities: [String] { queue.engine.formats.first { $0.name == draft.format }?.qualities ?? [] }
     private var links: [String] { draft.input.split(whereSeparator: \.isWhitespace).map(String.init) }
@@ -109,9 +110,20 @@ private struct ConvertForm: View {
                 if !video && draft.format != "FLAC" {
                     Toggle("Also export a FLAC copy", isOn: $draft.archive)
                 }
-                TextField("Trim or split", text: $draft.ranges, prompt: Text(video ? "Audio formats only" : "0:05-0:30, 0:30-1:00"))
+                LabeledContent("Trim or split") {
+                    HStack(spacing: 6) {
+                        TextField("Trim or split", text: $draft.ranges, prompt: Text(video ? "Audio formats only" : "0:05-0:30, 0:30-1:00"))
+                            .labelsHidden()
+                            .multilineTextAlignment(.trailing)
+                            .help("Comma-separated ranges. Each range becomes its own file.")
+                        Button { trimming = true } label: { Label("Edit Visually…", systemImage: "waveform") }
+                            .controlSize(.small)
+                            .disabled(draft.files.isEmpty)
+                            .help(draft.files.isEmpty ? "Add a local file to draw its waveform. Links can still be trimmed by typing ranges."
+                                  : "Drag across a waveform to choose ranges")
+                    }
                     .disabled(video)
-                    .help("Comma-separated ranges. Each range becomes its own file.")
+                }
             }
 
             if supported {
@@ -146,6 +158,9 @@ private struct ConvertForm: View {
         } isTargeted: { dropping = $0 }
         .dropHighlight(dropping)
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
+        .sheet(isPresented: $trimming) {
+            TrimEditor(files: draft.files, text: $draft.ranges)
+        }
         .sheet(isPresented: $savingPreset) {
             SavePresetSheet(draft: draft, existing: presets) { storedPresets = ConversionPreset.encode(presets + [$0]) }
         }
@@ -246,7 +261,7 @@ private struct SavePresetSheet: View {
                 LabeledContent("Folder") { Text(draft.folder.path).lineLimit(1).truncationMode(.middle) }
                 if duplicate { Text("A preset with this name already exists.").foregroundStyle(.red) }
             }
-            .sheetForm(maxHeight: 160)
+            .sheetForm(height: Self.formHeight(rows: duplicate ? 3 : 2))
         } footer: {
             Spacer()
             Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)

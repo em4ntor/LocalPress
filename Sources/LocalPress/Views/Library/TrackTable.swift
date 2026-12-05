@@ -46,13 +46,15 @@ struct TrackTable: View {
         }, set: { order in
             guard let first = order.first else { model.sort = .workspace; return }
             let forward = first.order == .forward
-            switch first.keyPath {
-            case \TrackRow.title as PartialKeyPath<TrackRow>: model.sort = forward ? .alphabetical : .reverseAlphabetical
-            case \TrackRow.duration as PartialKeyPath<TrackRow>: model.sort = forward ? .shortest : .longest
-            case \TrackRow.added as PartialKeyPath<TrackRow>: model.sort = forward ? .oldest : .newest
-            default: model.sort = .workspace
-            }
+            model.sort = TrackTable.sort(for: first.keyPath, forward: forward)
         })
+    }
+
+    static func sort(for keyPath: PartialKeyPath<TrackRow>, forward: Bool) -> TrackSort {
+        if keyPath == \TrackRow.title { return forward ? .alphabetical : .reverseAlphabetical }
+        if keyPath == \TrackRow.duration { return forward ? .shortest : .longest }
+        if keyPath == \TrackRow.added { return forward ? .oldest : .newest }
+        return .workspace
     }
 
     var body: some View {

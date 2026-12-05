@@ -48,7 +48,12 @@ struct PlayerBar: View {
     private var display: some View {
         HStack(spacing: 10) {
             Group {
-                if let track = player.track {
+                if model.export != nil {
+                    Image(systemName: model.export?.toMusic == true ? "music.note" : "square.and.arrow.up")
+                        .font(.system(size: 16, weight: .medium)).foregroundStyle(.tint)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
+                } else if let track = player.track {
                     CoverView(url: model.project.cover(for: track).map(model.media.coverURL))
                 } else {
                     PressMark()
@@ -57,7 +62,16 @@ struct PlayerBar: View {
             .frame(width: 38, height: 38)
 
             VStack(spacing: 3) {
-                if let track = player.track {
+                if let export = model.export {
+                    Text(export.cancelling ? "Stopping after this track…"
+                         : (export.toMusic ? "Sending to Music · " : "Exporting · ") + "\(min(export.completed + 1, export.total)) of \(export.total)")
+                        .font(.callout.weight(.medium)).lineLimit(1)
+                    HStack(spacing: 8) {
+                        ProgressView(value: export.fraction).progressViewStyle(.linear).controlSize(.small)
+                        Text(export.current).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            .frame(maxWidth: 180, alignment: .leading)
+                    }
+                } else if let track = player.track {
                     Text(model.project.title(track)).font(.callout.weight(.medium)).lineLimit(1)
                     HStack(spacing: 6) {
                         Text(timeLabel(player.position)).frame(width: 36, alignment: .trailing)
@@ -75,7 +89,12 @@ struct PlayerBar: View {
             }
             .frame(maxWidth: .infinity)
 
-            if model.busy {
+            if model.export != nil {
+                Button("Stop") { model.cancelExport() }
+                    .controlSize(.small)
+                    .disabled(model.export?.cancelling == true)
+                    .help("Stop after the track being prepared finishes. Finished files are kept.")
+            } else if model.busy {
                 ProgressView().controlSize(.small)
             } else if player.track != nil {
                 Button { player.stop() } label: { Image(systemName: "xmark") }
@@ -86,8 +105,7 @@ struct PlayerBar: View {
             }
         }
         .padding(.horizontal, 8).padding(.vertical, 5)
-        .background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-        .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.separator, lineWidth: 0.5) }
+        .modifier(PlayerDisplaySurface())
         .help(player.track == nil ? model.status : "")
     }
 
@@ -106,5 +124,18 @@ struct PlayerBar: View {
         let i = tracks.firstIndex { $0.id == current?.id } ?? 0
         let next = tracks[(i + direction + tracks.count) % tracks.count]
         if next.id == player.track?.id { player.seek(0) } else { player.toggle(next) }
+    }
+}
+
+/// The "LCD" behind the now-playing display: glass on macOS 26, an inset well before.
+private struct PlayerDisplaySurface: ViewModifier {
+    func body(content: Content) -> some View {
+        if Content.usesLiquidGlass {
+            content.floatingSurface(.rounded(10))
+        } else {
+            content
+                .background(.quaternary.opacity(0.55), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay { RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.separator, lineWidth: 0.5) }
+        }
     }
 }

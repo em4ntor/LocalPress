@@ -55,6 +55,8 @@ final class Workspace: ObservableObject {
         didSet { UserDefaults.standard.set(grid, forKey: "artworkView") }
     }
     @Published var searchFocus = 0
+    /// A running Send or Export. The window stays usable; it works from a snapshot of the tracks.
+    @Published var export: ExportProgress?
     lazy var conversions = ConversionQueue(model: self)
     let media: MediaStore
     private let io = DispatchQueue(label: "localpress.workspace", qos: .utility)
@@ -191,10 +193,27 @@ final class Workspace: ObservableObject {
         }
         duplicateIDs = flagged
     }
+    /// The window's undo manager. Workspace changes register here so the standard Edit menu
+    /// undoes typing while a field is being edited, and workspace changes otherwise.
+    weak var undoManager: UndoManager? {
+        didSet { undoManager?.levelsOfUndo = Self.undoLimit }
+    }
+    private static let undoLimit = 40
     private func checkpoint() {
         undoStack.append(library)
-        if undoStack.count > 40 { undoStack.removeFirst() }
+        if undoStack.count > Self.undoLimit { undoStack.removeFirst() }
         redoStack.removeAll()
+        registerSystemUndo()
+    }
+    private func registerSystemUndo() {
+        guard let manager = undoManager else { return }
+        manager.registerUndo(withTarget: self) { workspace in
+            // AppKit performs undo and redo on the main thread.
+            MainActor.assumeIsolated {
+                if workspace.undoManager?.isUndoing == true { workspace.stepBack() } else { workspace.stepForward() }
+            }
+        }
+        manager.setActionName("Workspace Change")
     }
     func edit(_ action: (inout Project) -> Void) {
         checkpoint()
@@ -204,12 +223,20 @@ final class Workspace: ObservableObject {
         save()
     }
     func undo() {
-        guard canUndo, let previous = undoStack.popLast() else { return }
-        redoStack.append(library); library = previous; normalize(); save()
+        if let manager = undoManager { if manager.canUndo { manager.undo() } } else if canUndo { stepBack() }
     }
     func redo() {
-        guard canRedo, let next = redoStack.popLast() else { return }
+        if let manager = undoManager { if manager.canRedo { manager.redo() } } else if canRedo { stepForward() }
+    }
+    private func stepBack() {
+        guard let previous = undoStack.popLast() else { return }
+        redoStack.append(library); library = previous; normalize(); save()
+        registerSystemUndo()
+    }
+    private func stepForward() {
+        guard let next = redoStack.popLast() else { return }
         undoStack.append(library); library = next; normalize(); save()
+        registerSystemUndo()
     }
     private func normalize() {
         if case .release = scope, activeRelease == nil { scope = .all }
@@ -444,9 +471,15 @@ final class Workspace: ObservableObject {
             } catch { report([error.localizedDescription]) }
         }
     }
+    func cancelExport() {
+        guard export != nil else { return }
+        export?.cancelling = true
+        status = "Stopping after the current track…"
+    }
+
     func deliver(skip: Bool) {
         let tracks = targets, p = project, store = media, toMusic = destination != .folder
-        guard !busy, !tracks.isEmpty else { return }
+        guard !busy, export == nil, !tracks.isEmpty else { return }
         var folder = store.prepared
         if destination != .music {
             let panel = NSOpenPanel()
@@ -456,11 +489,19 @@ final class Workspace: ObservableObject {
             folder = url
         }
         let output = folder
-        sheet = nil; busy = true
+        sheet = nil
+        export = ExportProgress(completed: 0, total: tracks.count, current: "", toMusic: toMusic)
         var seen = Set(toMusic ? receipts.filter { $0.state == .imported }.map(\.digest) : [])
         Task {
-            defer { busy = false }
+            defer { export = nil }
             for (index, track) in tracks.enumerated() {
+                if export?.cancelling == true {
+                    status = "Export stopped after \(index) of \(tracks.count)"
+                    if index > 0 && sheet == nil { sheet = .history }
+                    return
+                }
+                export?.completed = index
+                export?.current = p.title(track)
                 status = "Preparing \(index + 1) of \(tracks.count) · \(p.title(track))"
                 let duplicate = skip && seen.contains(track.digest)
                 do {
@@ -477,8 +518,17 @@ final class Workspace: ObservableObject {
                     status = "Delivery stopped"; report(["Could not record delivery history: " + error.localizedDescription]); return
                 }
             }
-            status = "Export finished"; sheet = .history
+            export?.completed = tracks.count
+            status = "Export finished"; if sheet == nil { sheet = .history }
         }
     }
 }
 
+struct ExportProgress: Equatable {
+    var completed: Int
+    var total: Int
+    var current: String
+    var toMusic: Bool
+    var cancelling = false
+    var fraction: Double { total == 0 ? 0 : Double(completed) / Double(total) }
+}
