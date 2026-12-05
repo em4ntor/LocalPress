@@ -66,7 +66,7 @@ TagLib edits a new copy. Before publishing it, LocalPress checks its source hash
 
 ## Build and test
 
-Install Swift 6.1 or later and the macOS SDK from Xcode or Command Line Tools. TagLib and utf8cpp source are bundled, so the build can run offline.
+Install Swift 6.1 or later and the macOS SDK from Xcode or Command Line Tools. TagLib and utf8cpp source are bundled, so the Swift build runs offline.
 
 ```sh
 ./Scripts/swift.sh test --disable-xctest
@@ -79,7 +79,7 @@ The scripts use the active developer directory (`xcode-select -p`). To build wit
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./Scripts/package.sh
 ```
 
-Keep the sibling MediaPress project available when rebuilding so the package script can copy its converter and dependencies. The package script produces the app for the host architecture and applies a local ad-hoc signature. Public distribution requires Developer ID signing and notarization. The fixture tests use native macOS audio codecs and temporary directories. They exercise a recursive 100-track batch with one additional corrupt file, shared metadata and overrides, tag and artwork round trips, source and encoded audio preservation, filename collisions, and a simulated Music denial.
+The converter (`Engine/converter.py`) runs on a bundled copy of Python 3.13, so install Python 3.13 from python.org before packaging. The first `package.sh` run downloads the packages pinned in `Engine/requirements.txt` from PyPI into `.build/engine/`; later builds reuse them offline. See `THIRD-PARTY-NOTICES.md` for every bundled component and its licence. The package script produces the app for the host architecture and applies a local ad-hoc signature. Public distribution requires Developer ID signing and notarization. The fixture tests use native macOS audio codecs and temporary directories. They exercise a recursive 100-track batch with one additional corrupt file, shared metadata and overrides, tag and artwork round trips, source and encoded audio preservation, filename collisions, and a simulated Music denial.
 
 ## Release scope
 

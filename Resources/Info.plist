@@ -1,16 +1,30 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-<key>CFBundleExecutable</key><string>LocalPress</string>
-<key>CFBundleName</key><string>LocalPress</string>
-<key>CFBundleDisplayName</key><string>LocalPress</string>
-<key>CFBundleIdentifier</key><string>studio.localpress.mac</string>
-<key>CFBundleVersion</key><string>12</string>
-<key>CFBundleShortVersionString</key><string>0.8.0</string>
-<key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleIconFile</key><string>LocalPress</string>
-<key>LSMinimumSystemVersion</key><string>14.0</string>
-<key>LSApplicationCategoryType</key><string>public.app-category.music</string>
-<key>NSHighResolutionCapable</key><true/>
-<key>NSAppleEventsUsageDescription</key><string>LocalPress adds verified working copies to Music and reads or updates library entries when you use the Music editor.</string>
-</dict></plist>
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>LocalPress</string>
+	<key>CFBundleExecutable</key>
+	<string>LocalPress</string>
+	<key>CFBundleIconFile</key>
+	<string>LocalPress</string>
+	<key>CFBundleIdentifier</key>
+	<string>studio.localpress.mac</string>
+	<key>CFBundleName</key>
+	<string>LocalPress</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.9.0</string>
+	<key>CFBundleVersion</key>
+	<string>13</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.music</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>LocalPress adds verified working copies to Music and reads or updates library entries when you use the Music editor.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+</dict>
+</plist>
