@@ -225,21 +225,22 @@ enum RecordingCatalog {
         return rows.filter { seen.insert($0.id).inserted }
     }
 
-    static func fetch(_ url: URL) async throws -> Data {
+    /// Waits between attempts when MusicBrainz is throttling (about 11 seconds in all).
+    static let retryDelays: [Double] = [1, 2, 3, 5]
+
+    static func fetch(_ url: URL, onRetry: (@MainActor (Int) -> Void)? = nil) async throws -> Data {
         var request = URLRequest(url: url, timeoutInterval: 20)
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         request.setValue("LocalPress/\(version) (macOS music metadata editor)", forHTTPHeaderField: "User-Agent")
         // MusicBrainz answers 503 with Retry-After when it is busy or rate limiting; wait and try again.
-        for attempt in 1...3 {
+        for attempt in 0...retryDelays.count {
             let (data, response) = try await URLSession.shared.data(for: request)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0
             if status == 200 { return data }
-            if status == 503 || status == 429, attempt < 3 {
-                let wait = Double((response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Retry-After") ?? "") ?? Double(attempt)
-                try await Task.sleep(for: .seconds(min(5, max(1, wait))))
-                continue
-            }
-            throw PressError(message(for: status))
+            guard status == 503 || status == 429, attempt < retryDelays.count else { throw PressError(message(for: status)) }
+            let asked = Double((response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Retry-After") ?? "") ?? 0
+            await onRetry?(attempt + 1)
+            try await Task.sleep(for: .seconds(min(8, max(retryDelays[attempt], asked))))
         }
         throw PressError(message(for: 503))
     }

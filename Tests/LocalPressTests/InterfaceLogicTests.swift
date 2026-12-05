@@ -74,3 +74,14 @@ import LocalPressCore
     #expect(CatalogSheet.tags(of: hit, fields: [.album, .date]) == ["ALBUM": "Record", "DATE": "2020"])
     #expect(CatalogSheet.tags(of: hit, fields: []).isEmpty)
 }
+
+@Test func catalogPreviewMarksEachTagChange() {
+    let hit = CatalogHit(id: "x", tags: ["TITLE": "Song", "ARTIST": "Band", "ALBUM": "Record"], releaseID: nil, country: "")
+    let changes = CatalogSheet.changes(current: [.title: "song", .artist: "Band"], hit: hit, fields: [.title, .artist, .date, .album])
+    let kinds = Dictionary(uniqueKeysWithValues: changes.map { ($0.field, $0.kind) })
+    #expect(kinds[.title] == .changed)
+    #expect(kinds[.artist] == .same)
+    #expect(kinds[.date] == .missing)
+    #expect(kinds[.albumArtist] == .skipped)
+    #expect(changes.first { $0.field == .album }?.current == "")
+}

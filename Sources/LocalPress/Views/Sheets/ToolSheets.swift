@@ -1,4 +1,5 @@
 import SwiftUI
+import ImageIO
 import LocalPressCore
 
 // MARK: - Duplicate comparison
@@ -149,6 +150,24 @@ struct CatalogSheet: View {
     /// Which parts of a match to apply, remembered between lookups.
     @AppStorage("catalogFields") private var fieldList = CatalogSheet.defaultFields
     @AppStorage("catalogCover") private var art = false
+    @State private var cover = CoverPreview.idle
+
+    /// The selected match's front cover, loaded when the selection changes.
+    enum CoverPreview: Equatable { case idle, loading, image(CGImage), missing }
+
+    /// How applying a match would change one tag.
+    struct Change: Equatable {
+        enum Kind: Equatable { case changed, same, missing, skipped }
+        let field: Field, current: String, new: String?, kind: Kind
+    }
+
+    static func changes(current: [Field: String], hit: CatalogHit, fields: Set<Field>) -> [Change] {
+        importable.map { field in
+            let now = current[field] ?? "", new = hit.tags[field.rawValue]
+            let kind: Change.Kind = !fields.contains(field) ? .skipped : new == nil ? .missing : new == now ? .same : .changed
+            return Change(field: field, current: now, new: new, kind: kind)
+        }
+    }
 
     static let importable: [Field] = [.title, .artist, .album, .albumArtist, .date]
     static let defaultFields = importable.map(\.rawValue).joined(separator: ",")
@@ -162,6 +181,7 @@ struct CatalogSheet: View {
     }
     private var hit: CatalogHit? { hits.first { $0.id == selected } }
     private var applyLabel: String {
+        guard hit != nil else { return "Apply" }
         let count = Self.importable.filter { fields.contains($0) && hit?.tags[$0.rawValue] != nil }.count
         switch (count, art) {
         case (0, true): return "Apply Cover"
@@ -177,7 +197,7 @@ struct CatalogSheet: View {
 
     var body: some View {
         SheetScaffold(title: "Look Up Metadata", subtitle: "Search MusicBrainz and apply a release’s tags.",
-                      symbol: "magnifyingglass", width: 640) {
+                      symbol: "magnifyingglass", width: 760) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     TextField("Title", text: $title, prompt: Text("Recording title"))
@@ -194,14 +214,14 @@ struct CatalogSheet: View {
                     TableColumn("Date") { hit in Text(hit.tags["DATE"] ?? "").foregroundStyle(.secondary) }.width(min: 60, ideal: 80)
                     TableColumn("Country") { hit in Text(hit.country).foregroundStyle(.secondary) }.width(min: 40, ideal: 50)
                 }
-                .frame(height: 220)
+                .frame(height: 170)
                 .overlay {
                     if busy { ProgressView() }
                     else if hits.isEmpty && message.isEmpty {
                         Text("Search to see matching recordings").foregroundStyle(.tertiary)
                     }
                 }
-                choices
+                preview
                 if !message.isEmpty { Text(message).font(.callout).foregroundStyle(.secondary) }
             }
             .padding(.horizontal, 20).padding(.vertical, 10)
@@ -215,45 +235,112 @@ struct CatalogSheet: View {
             .disabled(hit == nil || busy || (!art && Self.tags(of: hit!, fields: fields).isEmpty))
         }
         .interactiveDismissDisabled(busy)
+        .task(id: hit?.releaseID) { await loadCover(hit?.releaseID) }
     }
 
-    /// Checkboxes for each tag and the cover, showing the selected match's value.
-    private var choices: some View {
-        VStack(alignment: .leading, spacing: 8) {
+    // MARK: Preview
+
+    /// Before-and-after preview of the selected match, with a checkbox for each part.
+    private var preview: some View {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Apply").font(.headline)
+                Text(hit == nil ? "Preview" : "Preview Changes").font(.headline)
                 Spacer()
                 Button("All") { fieldList = Self.defaultFields; art = true }
                 Button("Tags Only") { fieldList = Self.defaultFields; art = false }
                 Button("Cover Only") { fieldList = ""; art = true }
             }
             .controlSize(.small)
-            Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 6) {
-                ForEach(0..<3, id: \.self) { row in
-                    GridRow {
-                        ForEach(0..<2, id: \.self) { column in
-                            let index = row * 2 + column
-                            if index < Self.importable.count {
-                                let field = Self.importable[index]
-                                Toggle(isOn: binding(field)) { choiceLabel(field.shortLabel, hit?.tags[field.rawValue]) }
-                            } else {
-                                Toggle(isOn: $art) { choiceLabel("Front Cover", hit == nil ? nil : hit?.releaseID == nil ? "Not available" : "Cover Art Archive") }
-                            }
-                        }
-                    }
+            if let hit {
+                HStack(alignment: .top, spacing: 22) {
+                    coverComparison
+                    tagComparison(hit)
                 }
+            } else {
+                Text("Select a match to preview its tags and cover before applying them.")
+                    .foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 150)
             }
         }
         .padding(12)
         .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
-    private func choiceLabel(_ name: String, _ value: String?) -> some View {
-        HStack(spacing: 6) {
-            Text(name)
-            if let value { Text(value).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail) }
+    private var coverComparison: some View {
+        let key = model.project.cover(for: track)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                labelled("Current") { CoverView(url: key.map(model.media.coverURL), large: true) }
+                Image(systemName: "arrow.right").foregroundStyle(art ? .secondary : .quaternary)
+                labelled("MusicBrainz") { newCover }
+                    .opacity(art ? 1 : 0.45)
+            }
+            Toggle("Front Cover", isOn: $art)
+                .disabled(cover == .missing && !art)
         }
-        .frame(width: 250, alignment: .leading)
+    }
+
+    @ViewBuilder private var newCover: some View {
+        switch cover {
+        case .image(let image):
+            AlbumThumbnail(image: image, large: true)
+        case .loading, .idle:
+            AlbumThumbnail(image: nil, large: true).overlay { ProgressView().controlSize(.small) }
+        case .missing:
+            AlbumThumbnail(image: nil, large: true).overlay(alignment: .bottom) {
+                Text("No cover").font(.caption2).foregroundStyle(.secondary).padding(.bottom, 6)
+            }
+        }
+    }
+
+    private func labelled(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
+        VStack(spacing: 4) {
+            content().frame(width: 104, height: 104)
+            Text(title).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func tagComparison(_ hit: CatalogHit) -> some View {
+        let current = Dictionary(uniqueKeysWithValues: Self.importable.map { ($0, model.project.value($0, for: track)) })
+        return Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 7) {
+            ForEach(Self.changes(current: current, hit: hit, fields: fields), id: \.field) { change in
+                GridRow {
+                    Toggle(change.field.shortLabel, isOn: binding(change.field))
+                        .frame(width: 118, alignment: .leading)
+                    Text(change.current.isEmpty ? "—" : change.current)
+                        .foregroundStyle(change.kind == .changed ? .secondary : .primary)
+                        .strikethrough(change.kind == .changed, color: .secondary)
+                        .lineLimit(1).truncationMode(.tail).frame(width: 170, alignment: .leading)
+                    Image(systemName: "arrow.right").font(.caption)
+                        .foregroundStyle(change.kind == .changed ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary))
+                    result(change)
+                        .lineLimit(1).truncationMode(.tail).frame(width: 170, alignment: .leading)
+                }
+                .opacity(change.kind == .skipped ? 0.45 : 1)
+                .help(change.kind == .skipped ? "Not applied. Check the box to include it." : "")
+            }
+        }
+    }
+
+    @ViewBuilder private func result(_ change: Change) -> some View {
+        switch change.kind {
+        case .changed: Text(change.new ?? "").fontWeight(.semibold)
+        case .same: Text("Unchanged").foregroundStyle(.secondary)
+        case .missing: Text("Not in this match").foregroundStyle(.tertiary)
+        case .skipped: Text(change.new ?? "—").foregroundStyle(.secondary)
+        }
+    }
+
+    private func loadCover(_ release: UUID?) async {
+        guard let release else { cover = hit == nil ? .idle : .missing; return }
+        cover = .loading
+        let url = URL(string: "https://coverartarchive.org/release/" + release.uuidString.lowercased() + "/front-250")!
+        guard let data = try? await RecordingCatalog.fetch(url), !Task.isCancelled,
+              let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else {
+            if !Task.isCancelled { cover = .missing }
+            return
+        }
+        cover = .image(image)
     }
 
     private func search() async {
@@ -266,7 +353,10 @@ struct CatalogSheet: View {
         let query = "recording:" + quote(title) + (artist.isEmpty ? "" : " AND artist:" + quote(artist))
         url.queryItems = [.init(name: "query", value: query), .init(name: "fmt", value: "json"), .init(name: "limit", value: "12")]
         do {
-            hits = try RecordingCatalog.hits(await RecordingCatalog.fetch(url.url!))
+            hits = try RecordingCatalog.hits(await RecordingCatalog.fetch(url.url!) { attempt in
+                message = "MusicBrainz is busy. Trying again (\(attempt) of \(RecordingCatalog.retryDelays.count))…"
+            })
+            message = ""
             if hits.isEmpty { message = "No matches. Try another title or artist." }
         } catch { message = error.localizedDescription }
     }
