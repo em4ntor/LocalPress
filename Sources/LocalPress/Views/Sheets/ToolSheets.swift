@@ -197,7 +197,7 @@ struct CatalogSheet: View {
 
     var body: some View {
         SheetScaffold(title: "Look Up Metadata", subtitle: "Search MusicBrainz and apply a release’s tags.",
-                      symbol: "magnifyingglass", width: 760) {
+                      symbol: "magnifyingglass", width: 800) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     TextField("Title", text: $title, prompt: Text("Recording title"))
@@ -253,8 +253,8 @@ struct CatalogSheet: View {
             .controlSize(.small)
             if let hit {
                 HStack(alignment: .top, spacing: 22) {
-                    coverComparison
-                    tagComparison(hit)
+                    coverComparison.fixedSize()
+                    tagComparison(hit).frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else {
                 Text("Select a match to preview its tags and cover before applying them.")
@@ -294,7 +294,7 @@ struct CatalogSheet: View {
 
     private func labelled(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
         VStack(spacing: 4) {
-            content().frame(width: 104, height: 104)
+            content().frame(width: 96, height: 96)
             Text(title).font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -305,15 +305,15 @@ struct CatalogSheet: View {
             ForEach(Self.changes(current: current, hit: hit, fields: fields), id: \.field) { change in
                 GridRow {
                     Toggle(change.field.shortLabel, isOn: binding(change.field))
-                        .frame(width: 118, alignment: .leading)
+                        .frame(width: 110, alignment: .leading)
                     Text(change.current.isEmpty ? "—" : change.current)
                         .foregroundStyle(change.kind == .changed ? .secondary : .primary)
                         .strikethrough(change.kind == .changed, color: .secondary)
-                        .lineLimit(1).truncationMode(.tail).frame(width: 170, alignment: .leading)
+                        .lineLimit(1).truncationMode(.tail).frame(minWidth: 90, maxWidth: 170, alignment: .leading)
                     Image(systemName: "arrow.right").font(.caption)
                         .foregroundStyle(change.kind == .changed ? AnyShapeStyle(.tint) : AnyShapeStyle(.quaternary))
                     result(change)
-                        .lineLimit(1).truncationMode(.tail).frame(width: 170, alignment: .leading)
+                        .lineLimit(1).truncationMode(.tail).frame(minWidth: 90, maxWidth: 170, alignment: .leading)
                 }
                 .opacity(change.kind == .skipped ? 0.45 : 1)
                 .help(change.kind == .skipped ? "Not applied. Check the box to include it." : "")
