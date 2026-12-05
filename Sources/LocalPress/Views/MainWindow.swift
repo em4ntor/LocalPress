@@ -39,6 +39,8 @@ struct MainWindow: View {
                     LibraryView()
                 }
             }
+            // Fill the column so the player bar stays at the bottom when a page is short (e.g. an empty queue).
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .safeAreaInset(edge: .bottom, spacing: 0) { PlayerBar() }
             .navigationTitle(title)
             .navigationSubtitle(subtitle)

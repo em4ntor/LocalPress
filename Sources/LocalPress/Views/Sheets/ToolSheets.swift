@@ -146,7 +146,34 @@ struct CatalogSheet: View {
     @State private var selected: String?
     @State private var message = ""
     @State private var busy = false
-    @State private var art = false
+    /// Which parts of a match to apply, remembered between lookups.
+    @AppStorage("catalogFields") private var fieldList = CatalogSheet.defaultFields
+    @AppStorage("catalogCover") private var art = false
+
+    static let importable: [Field] = [.title, .artist, .album, .albumArtist, .date]
+    static let defaultFields = importable.map(\.rawValue).joined(separator: ",")
+
+    private var fields: Set<Field> { Set(fieldList.split(separator: ",").compactMap { Field(rawValue: String($0)) }) }
+    private func binding(_ field: Field) -> Binding<Bool> {
+        Binding(get: { fields.contains(field) }, set: { on in
+            var next = fields; if on { next.insert(field) } else { next.remove(field) }
+            fieldList = Self.importable.filter(next.contains).map(\.rawValue).joined(separator: ",")
+        })
+    }
+    private var hit: CatalogHit? { hits.first { $0.id == selected } }
+    private var applyLabel: String {
+        let count = Self.importable.filter { fields.contains($0) && hit?.tags[$0.rawValue] != nil }.count
+        switch (count, art) {
+        case (0, true): return "Apply Cover"
+        case (_, true): return "Apply Cover and " + quantity(count, "Tag")
+        default: return "Apply " + quantity(count, "Tag")
+        }
+    }
+
+    /// The tags of `hit` limited to the chosen fields.
+    static func tags(of hit: CatalogHit, fields: Set<Field>) -> [String: String] {
+        hit.tags.filter { key, _ in fields.contains { $0.rawValue == key } }
+    }
 
     var body: some View {
         SheetScaffold(title: "Look Up Metadata", subtitle: "Search MusicBrainz and apply a release’s tags.",
@@ -174,20 +201,59 @@ struct CatalogSheet: View {
                         Text("Search to see matching recordings").foregroundStyle(.tertiary)
                     }
                 }
-                Toggle("Include front cover from Cover Art Archive", isOn: $art)
+                choices
                 if !message.isEmpty { Text(message).font(.callout).foregroundStyle(.secondary) }
             }
             .padding(.horizontal, 20).padding(.vertical, 10)
         } footer: {
             Spacer()
             Button("Close") { dismiss() }.keyboardShortcut(.cancelAction).disabled(busy)
-            Button("Apply Metadata") {
-                if let hit = hits.first(where: { $0.id == selected }) { Task { await apply(hit) } }
+            Button(applyLabel) {
+                if let hit { Task { await apply(hit) } }
             }
             .keyboardShortcut(.defaultAction)
-            .disabled(selected == nil || busy)
+            .disabled(hit == nil || busy || (!art && Self.tags(of: hit!, fields: fields).isEmpty))
         }
         .interactiveDismissDisabled(busy)
+    }
+
+    /// Checkboxes for each tag and the cover, showing the selected match's value.
+    private var choices: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("Apply").font(.headline)
+                Spacer()
+                Button("All") { fieldList = Self.defaultFields; art = true }
+                Button("Tags Only") { fieldList = Self.defaultFields; art = false }
+                Button("Cover Only") { fieldList = ""; art = true }
+            }
+            .controlSize(.small)
+            Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 6) {
+                ForEach(0..<3, id: \.self) { row in
+                    GridRow {
+                        ForEach(0..<2, id: \.self) { column in
+                            let index = row * 2 + column
+                            if index < Self.importable.count {
+                                let field = Self.importable[index]
+                                Toggle(isOn: binding(field)) { choiceLabel(field.shortLabel, hit?.tags[field.rawValue]) }
+                            } else {
+                                Toggle(isOn: $art) { choiceLabel("Front Cover", hit == nil ? nil : hit?.releaseID == nil ? "Not available" : "Cover Art Archive") }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+
+    private func choiceLabel(_ name: String, _ value: String?) -> some View {
+        HStack(spacing: 6) {
+            Text(name)
+            if let value { Text(value).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail) }
+        }
+        .frame(width: 250, alignment: .leading)
     }
 
     private func search() async {
@@ -210,18 +276,18 @@ struct CatalogSheet: View {
         do {
             var key: String?
             if art {
-                guard let id = hit.releaseID else { throw PressError("This match has no release cover. Uncheck artwork to apply its tags.") }
+                guard let id = hit.releaseID else { throw PressError("This match has no release, so it has no cover.") }
                 let url = URL(string: "https://coverartarchive.org/release/" + id.uuidString.lowercased() + "/front-500")!
                 key = try model.media.storeImage(await RecordingCatalog.fetch(url))
             }
             let trackID = track.id
             model.edit { p in
                 guard let i = p.tracks.firstIndex(where: { $0.id == trackID }) else { return }
-                p.tracks[i].edits.merge(hit.tags) { _, value in value }
+                p.tracks[i].edits.merge(Self.tags(of: hit, fields: fields)) { _, value in value }
                 if let key { p.tracks[i].coverOverride = key }
             }
             dismiss()
-        } catch { message = error.localizedDescription + " You can apply just the metadata by unchecking artwork." }
+        } catch { message = error.localizedDescription + (art ? " To apply just the tags, uncheck Front Cover." : "") }
     }
 }
 

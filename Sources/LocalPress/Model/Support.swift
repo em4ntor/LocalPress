@@ -229,11 +229,28 @@ enum RecordingCatalog {
         var request = URLRequest(url: url, timeoutInterval: 20)
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
         request.setValue("LocalPress/\(version) (macOS music metadata editor)", forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard let response = response as? HTTPURLResponse, response.statusCode == 200 else {
-            throw PressError("The service returned HTTP " + String((response as? HTTPURLResponse)?.statusCode ?? 0) + ".")
+        // MusicBrainz answers 503 with Retry-After when it is busy or rate limiting; wait and try again.
+        for attempt in 1...3 {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if status == 200 { return data }
+            if status == 503 || status == 429, attempt < 3 {
+                let wait = Double((response as? HTTPURLResponse)?.value(forHTTPHeaderField: "Retry-After") ?? "") ?? Double(attempt)
+                try await Task.sleep(for: .seconds(min(5, max(1, wait))))
+                continue
+            }
+            throw PressError(message(for: status))
         }
-        return data
+        throw PressError(message(for: 503))
+    }
+
+    static func message(for status: Int) -> String {
+        switch status {
+        case 503, 429: return "MusicBrainz is busy right now. Wait a moment and search again."
+        case 404: return "MusicBrainz couldn’t find that item."
+        case 500...599: return "MusicBrainz is having problems (error \(status)). Try again later."
+        default: return "MusicBrainz returned an unexpected response (error \(status))."
+        }
     }
 }
 

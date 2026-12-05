@@ -62,3 +62,15 @@ import LocalPressCore
     #expect(!waveform.peaks.isEmpty && waveform.peaks.count <= 100)
     #expect(waveform.peaks.allSatisfy { (0...1).contains($0) })
 }
+
+@Test func catalogErrorsAreReadable() {
+    #expect(RecordingCatalog.message(for: 503).contains("busy"))
+    #expect(RecordingCatalog.message(for: 502).contains("502"))
+    #expect(!RecordingCatalog.message(for: 400).contains("HTTP"))
+}
+
+@Test func catalogMatchesApplyOnlyChosenFields() {
+    let hit = CatalogHit(id: "x", tags: ["TITLE": "Song", "ARTIST": "Band", "ALBUM": "Record", "DATE": "2020"], releaseID: nil, country: "")
+    #expect(CatalogSheet.tags(of: hit, fields: [.album, .date]) == ["ALBUM": "Record", "DATE": "2020"])
+    #expect(CatalogSheet.tags(of: hit, fields: []).isEmpty)
+}
