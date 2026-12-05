@@ -157,7 +157,7 @@ private struct ConvertForm: View {
             return urls.contains(where: \.isFileURL)
         } isTargeted: { dropping = $0 }
         .dropHighlight(dropping)
-        .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
+        .bottomBar { actionBar }
         .sheet(isPresented: $trimming) {
             TrimEditor(files: draft.files, text: $draft.ranges)
         }

@@ -1,5 +1,6 @@
 import SwiftUI
 import AVFoundation
+import Combine
 import LocalPressCore
 
 /// Drag across a waveform to mark the ranges a conversion keeps. Each range becomes its own file.

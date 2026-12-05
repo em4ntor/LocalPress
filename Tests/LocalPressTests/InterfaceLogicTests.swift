@@ -85,3 +85,8 @@ import LocalPressCore
     #expect(kinds[.albumArtist] == .skipped)
     #expect(changes.first { $0.field == .album }?.current == "")
 }
+
+@Test func musicBrainzUserAgentIncludesTheProjectPage() {
+    #expect(RecordingCatalog.userAgent(version: "1.0", homepage: "https://github.com/example/LocalPress") == "LocalPress/1.0 ( https://github.com/example/LocalPress )")
+    #expect(RecordingCatalog.userAgent(version: "1.0", homepage: nil).hasPrefix("LocalPress/1.0 ("))
+}

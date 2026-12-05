@@ -1,6 +1,39 @@
 # LocalPress
 
-LocalPress combines MediaPress link conversion with a native macOS workspace for preparing audio files for Apple Music. The supplied application runs on Apple Silicon with macOS 14 or later. Open `dist/LocalPress.app` in Finder.
+A native macOS app for getting your own music into Apple Music properly: import local files or links, organise tracks into releases, fix tags and artwork in bulk, then send verified copies straight to Music.
+
+![LocalPress library with the inspector open](docs/localpress.jpg)
+
+*Illustration from the launch film; albums and artwork are fictional.*
+
+- **Organise:** drop in files or folders, group tracks into albums, EPs and singles, and edit tags for many tracks at once.
+- **Customise:** artwork with crop and zoom, MusicBrainz lookups with a before-and-after preview, tags from filenames.
+- **Convert:** links or local files to MP3, M4A (AAC or Apple Lossless), FLAC, WAV, MP4 or MKV, with visual trimming.
+- **Send to Music:** every copy is re-read and verified before Music imports it. Your original files are never changed.
+
+## Requirements
+
+- A Mac with Apple Silicon (M1 or later). The bundled converter is arm64 only.
+- macOS 14 Sonoma or later.
+
+## Install
+
+1. Download `LocalPress-<version>.zip` from the [Releases](../../releases) page and open it.
+2. Move **LocalPress** to your Applications folder and open it.
+3. LocalPress isn't notarized by Apple, so the first launch shows a warning that Apple can't check it. Click **Done**, open **System Settings › Privacy & Security**, scroll down and click **Open Anyway** next to LocalPress. You only need to do this once.
+
+The first time you send tracks to Music, macOS asks whether LocalPress may control Music. Allow it, or drag the prepared copies into Music yourself.
+
+## Privacy
+
+Everything happens on your Mac. LocalPress only goes online when you ask it to:
+
+- **Look Up Metadata** sends the title and artist you search for to [MusicBrainz](https://musicbrainz.org), and downloads covers from the [Cover Art Archive](https://coverartarchive.org).
+- **Convert** downloads media from the links you paste. Respect the terms of the sites you download from.
+
+There is no analytics, tracking or account.
+
+# User guide
 
 ## The window
 
@@ -22,7 +55,7 @@ Open **Conversion › Convert** (⌘L). Paste a URL or choose local media files,
 
 For local FLAC, AIFF, WAV, Ogg and other media, choose **Add Files…** or drop them into the library to open the converter. M4A supports **Apple Lossless** for a lossless Music-compatible copy. **Also export a FLAC copy** queues a separate archive export. **Trim or split** accepts comma-separated ranges such as `0:05-0:30, 0:30-1:00`, producing one file per range. For local files, **Edit Visually…** shows the waveform: drag across it to add a range, drag a range's edge to adjust it, click to move the playhead, press Space to listen and Delete to remove the selected range. **Tracks › Trim or Convert…** opens the converter with the selected tracks. Source files are preserved.
 
-In the inspector’s **Track Tools** menu, **Tags from Filenames** previews title, artist and track number changes across the selection. **Look Up Metadata** searches MusicBrainz by title and artist, lets you choose a release and optionally fetches its cover. **Tracks › Edit Music Library Entry** searches local file tracks already in Music, shows current and proposed tags and updates the selected entry by its persistent library ID. The Music editor can also apply the selected LocalPress track’s tags and artwork.
+In the inspector’s **Track Tools** menu, **Tags from Filenames** previews title, artist and track number changes across the selection. **Look Up Metadata** searches MusicBrainz by title and artist. Selecting a match previews each tag and the release cover before and after; tick only what you want, or use **Cover Only** to take just the artwork. **Tracks › Edit Music Library Entry** searches local file tracks already in Music, shows current and proposed tags and updates the selected entry by its persistent library ID. The Music editor can also apply the selected LocalPress track’s tags and artwork.
 
 ## Conversion queue and history
 
@@ -81,8 +114,22 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./Scripts/package.sh
 
 The converter (`Engine/converter.py`) runs on a bundled copy of Python 3.13, so install Python 3.13 from python.org before packaging. The first `package.sh` run downloads the packages pinned in `Engine/requirements.txt` from PyPI into `.build/engine/`; later builds reuse them offline. See `THIRD-PARTY-NOTICES.md` for every bundled component and its licence. The package script produces the app for the host architecture and applies a local ad-hoc signature. Public distribution requires Developer ID signing and notarization. The fixture tests use native macOS audio codecs and temporary directories. They exercise a recursive 100-track batch with one additional corrupt file, shared metadata and overrides, tag and artwork round trips, source and encoded audio preservation, filename collisions, and a simulated Music denial.
 
+## Making a release
+
+```sh
+./Scripts/release.sh
+```
+
+This packages the app and writes two files to `dist/`: `LocalPress-<version>.zip` (the app) and `LocalPress-<version>-GPL-sources.zip` (source for the GPL components it bundles; see below). Attach both to the GitHub release. Before tagging, set `LocalPressHomepage` in `Resources/Info.plist` to the project's URL; MusicBrainz asks clients to include a contact address in their requests.
+
 ## Release scope
 
 The tag editor supports MP3, AAC in M4A, and ALAC in M4A. Direct tag editing covers MP3 and M4A. Other supported input formats can be converted to working copies. The 10,000-track capacity, startup, and idle resource targets still require benchmarking. Music verification covers the local desktop library. Cloud matching and device sync depend on Music.
 
 The Swift package separates the interface (`Sources/LocalPress/App`, `Model`, `Views`), media and delivery services (`LocalPressCore`), and the Objective-C++ TagLib bridge. The 0.7.2 interface sources are kept in `Legacy/` for reference. Dependency notices are in `Vendor/` and in the app bundle.
+
+## Licence
+
+LocalPress is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License](LICENSE), version 3 or later.
+
+The app bundles third-party components under their own licences, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Two of them, FFmpeg (as built) and mutagen, are GPL-licensed; their source is published with each release as `LocalPress-<version>-GPL-sources.zip`.

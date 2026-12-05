@@ -224,6 +224,21 @@ extension View {
         }
     }
 
+    /// A bar pinned under a scroll view. On macOS 26 it's a safe-area bar, so content scrolling beneath it
+    /// fades out instead of showing through; earlier systems use a plain inset.
+    @ViewBuilder func bottomBar<Bar: View>(@ViewBuilder _ bar: () -> Bar) -> some View {
+        let content = bar()
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, *) {
+            safeAreaBar(edge: .bottom, spacing: 0) { content }
+        } else {
+            safeAreaInset(edge: .bottom, spacing: 0) { content }
+        }
+        #else
+        safeAreaInset(edge: .bottom, spacing: 0) { content }
+        #endif
+    }
+
     /// True when this build carries the macOS 26 look.
     static var usesLiquidGlass: Bool {
         #if compiler(>=6.2)

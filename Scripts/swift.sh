@@ -8,6 +8,7 @@ mkdir -p "$cache/modules"
 export CLANG_MODULE_CACHE_PATH="$cache/modules"
 export SWIFTPM_MODULECACHE_OVERRIDE="$cache/modules"
 dev="${DEVELOPER_DIR:-$(xcode-select -p)}"
+sdk="${SDKROOT:-$(DEVELOPER_DIR="$dev" xcrun --sdk macosx --show-sdk-path)}"
 manifest="$dev/usr/lib/swift/pm/ManifestAPI"
 arch="$(uname -m)"
 interface="$manifest/PackageDescription.swiftmodule/$arch-apple-macos"
@@ -20,7 +21,9 @@ if [[ -f "$interface.private.swiftinterface" && "$interface.swiftinterface" -nt 
 fi
 command="$1"
 shift
-flags=()
+# SwiftPM links with --sysroot, which clang doesn't read the SDK version from, so the app would
+# record its deployment target (macOS 14) as its SDK and macOS would show it without Liquid Glass.
+flags=(-Xswiftc -Xclang-linker -Xswiftc -isysroot -Xswiftc -Xclang-linker -Xswiftc "$sdk")
 old="$dev/usr/include/swift/module.modulemap"
 if [[ -f "$old" && -f "$dev/usr/include/swift/bridging.modulemap" ]] && grep -q 'module SwiftBridging' "$old" ; then
     touch "$cache/empty.modulemap"

@@ -43,7 +43,7 @@ struct Sidebar: View {
         }
         .listStyle(.sidebar)
         .onChange(of: model.conversionPage) { if model.conversionPage != nil { conversionExpanded = true } }
-        .safeAreaInset(edge: .bottom, spacing: 0) { footer }
+        .bottomBar { footer }
     }
 
     private var librarySection: some View {

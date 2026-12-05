@@ -1,3 +1,11 @@
+# LocalPress converter: downloads one source and exports its audio or video.
+# Copyright (C) 2026 the LocalPress contributors
+#
+# This program is free software: you can redistribute it and/or modify it under
+# the terms of the GNU General Public License as published by the Free Software
+# Foundation, either version 3 of the License, or (at your option) any later
+# version. It is distributed WITHOUT ANY WARRANTY; see the LICENSE file.
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Download one source and export its main audio or video streams."""
 import itertools
 import json

@@ -32,6 +32,7 @@ cp Engine/converter.py "$engine/"
 PYTHONPATH="$engine/packages" "$engine/runtime/bin/python3" -B -c 'import sys,json; sys.path.insert(0,sys.argv[1]); from converter import PRESETS; open(sys.argv[2], "w").write(json.dumps([{"name": n, "qualities": list(v)} for n,v in PRESETS.items()]))' "$engine" "$engine/presets.json" < /dev/null
 # Licences for everything bundled: our notices, each Python package's licence files, CPython's licence.
 cp THIRD-PARTY-NOTICES.md "$app/Contents/Resources/Licenses/"
+cp LICENSE "$app/Contents/Resources/Licenses/LocalPress-LICENSE"
 for info in "$engine"/packages/*.dist-info; do
     name="$(basename "$info" .dist-info)"
     mkdir -p "$app/Contents/Resources/Licenses/python/$name"

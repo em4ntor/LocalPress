@@ -231,7 +231,8 @@ enum RecordingCatalog {
     static func fetch(_ url: URL, onRetry: (@MainActor (Int) -> Void)? = nil) async throws -> Data {
         var request = URLRequest(url: url, timeoutInterval: 20)
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
-        request.setValue("LocalPress/\(version) (macOS music metadata editor)", forHTTPHeaderField: "User-Agent")
+        request.setValue(userAgent(version: version, homepage: Bundle.main.infoDictionary?["LocalPressHomepage"] as? String),
+                         forHTTPHeaderField: "User-Agent")
         // MusicBrainz answers 503 with Retry-After when it is busy or rate limiting; wait and try again.
         for attempt in 0...retryDelays.count {
             let (data, response) = try await URLSession.shared.data(for: request)
@@ -243,6 +244,12 @@ enum RecordingCatalog {
             try await Task.sleep(for: .seconds(min(8, max(retryDelays[attempt], asked))))
         }
         throw PressError(message(for: 503))
+    }
+
+    /// MusicBrainz asks clients to identify themselves with a way to contact the maintainer.
+    static func userAgent(version: String, homepage: String?) -> String {
+        guard let homepage, !homepage.isEmpty else { return "LocalPress/\(version) (macOS music metadata editor)" }
+        return "LocalPress/\(version) ( \(homepage) )"
     }
 
     static func message(for status: Int) -> String {

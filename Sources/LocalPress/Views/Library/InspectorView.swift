@@ -38,7 +38,7 @@ struct InspectorView: View {
                     .frame(maxHeight: .infinity)
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { tools }
+        .bottomBar { tools }
     }
 
     // MARK: Form
