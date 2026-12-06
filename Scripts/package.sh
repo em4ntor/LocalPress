@@ -7,7 +7,17 @@ app="dist/LocalPress.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/Licenses"
 install -m 755 "$bin/LocalPress" "$app/Contents/MacOS/LocalPress"
 cp Resources/Info.plist "$app/Contents/"
-cp Resources/LocalPress.icns "$app/Contents/Resources/"
+# App icon: the layered Liquid Glass icon (Resources/AppIcon.icon) needs Xcode's actool, which also writes
+# pre-rendered images for macOS 14 and 15. Without Xcode, fall back to the flat icon.
+rm -f "$app/Contents/Resources/LocalPress.icns" "$app/Contents/Resources/Assets.car"
+if xcrun --find actool >/dev/null 2>&1; then
+    xcrun actool Resources/AppIcon.icon --compile "$app/Contents/Resources" --app-icon AppIcon \
+        --platform macosx --target-device mac --minimum-deployment-target 14.0 \
+        --output-partial-info-plist "$(mktemp -d)/icon.plist" >/dev/null
+else
+    echo "Xcode not found: using the flat app icon." >&2
+    cp Resources/LocalPress.icns "$app/Contents/Resources/AppIcon.icns"
+fi
 cp Resources/MusicLibrary.js Resources/MusicArtwork.applescript "$app/Contents/Resources/"
 cp Vendor/* "$app/Contents/Resources/Licenses/"
 # Converter engine: Engine/converter.py, the pinned packages in Engine/requirements.txt

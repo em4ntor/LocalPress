@@ -16,7 +16,8 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from urllib.parse import urlsplit, unquote
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 import imageio_ffmpeg
 from yt_dlp import YoutubeDL
@@ -160,7 +161,8 @@ def convert(url, fmt, preset, work, update, edit=None):
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     parsed = urlsplit(url)
     if parsed.scheme == "file":
-        source = Path(unquote(parsed.path))
+        # url2pathname handles Windows drive letters (file:///C:/...) as well as POSIX paths.
+        source = Path(url2pathname(parsed.path))
         if parsed.netloc not in ("", "localhost") or not source.is_file():
             raise ValueError("Choose an existing local media file.")
         info = {"title": source.stem, "direct": True}

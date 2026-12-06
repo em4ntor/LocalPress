@@ -1,0 +1,61 @@
+# Builds LocalPress for Windows and tests it on Windows, including real conversions with the packaged engine.
+name: Windows
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build the Windows package
+        run: ./Scripts/package-windows.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LocalPress-Windows-x64
+          path: dist/LocalPress-*-Windows-x64.zip
+          if-no-files-found: error
+
+  test:
+    needs: package
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v4
+        with:
+          name: LocalPress-Windows-x64
+          path: package
+      - name: Unpack
+        shell: pwsh
+        run: Expand-Archive -Path (Get-ChildItem package/*.zip).FullName -DestinationPath unpacked
+      - name: Check the packaged engine starts
+        shell: pwsh
+        run: |
+          $engine = Resolve-Path unpacked/LocalPress/Engine
+          & "$engine/python/python.exe" -B -c "import sys, yt_dlp, mutagen, imageio_ffmpeg; print(sys.version); print(imageio_ffmpeg.get_ffmpeg_exe())"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if (-not (Test-Path unpacked/LocalPress/LocalPress.exe)) { exit 1 }
+          if (-not (Test-Path unpacked/LocalPress/TagLibSharp.dll)) { exit 1 }
+      - name: Test against the packaged engine
+        shell: pwsh
+        run: |
+          $engine = Resolve-Path unpacked/LocalPress/Engine
+          $env:LOCALPRESS_ENGINE = $engine
+          $env:LOCALPRESS_FFMPEG = (Get-ChildItem "$engine/packages/imageio_ffmpeg/binaries/ffmpeg-*.exe").FullName
+          dotnet test Windows/LocalPress.slnx --logger "console;verbosity=normal"

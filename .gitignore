@@ -4,3 +4,6 @@ dist/
 .DS_Store
 # Backup of the 0.7.2 app bundle (includes the bundled runtime)
 Legacy/*.app/
+# .NET build output for the Windows app
+Windows/**/bin/
+Windows/**/obj/

@@ -1,0 +1,261 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:LocalPress.App"
+        x:Class="LocalPress.App.MainWindow"
+        x:DataType="local:MainViewModel"
+        Title="LocalPress"
+        Icon="/Assets/LocalPress.ico"
+        Width="1200" Height="760" MinWidth="900" MinHeight="560"
+        DragDrop.AllowDrop="True">
+
+  <DockPanel>
+    <!-- Status bar -->
+    <Border DockPanel.Dock="Bottom" Padding="14,8"
+            BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,1,0,0">
+      <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+        <Image Source="/Assets/LocalPress.png" Width="20" Height="20" Margin="0,0,10,0" />
+        <TextBlock Grid.Column="1" Text="{Binding Status}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        <ProgressBar Grid.Column="2" Width="180" Margin="12,0" Minimum="0" Maximum="1"
+                     Value="{Binding Progress, FallbackValue=0}" IsVisible="{Binding Sending}" />
+        <Button Grid.Column="3" Content="Stop" Command="{Binding StopSendingCommand}"
+                IsVisible="{Binding Sending}" IsEnabled="{Binding !Stopping}" />
+      </Grid>
+    </Border>
+
+    <!-- Sidebar -->
+    <Border DockPanel.Dock="Left" Width="210" Padding="10,14"
+            Background="{DynamicResource SidebarBrush}"
+            BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="0,0,1,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="6,0,0,16">
+          <Image Source="/Assets/LocalPress.png" Width="30" Height="30" />
+          <TextBlock Text="LocalPress" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </StackPanel>
+        <Button DockPanel.Dock="Bottom" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                Classes="accent" Command="{Binding SendCommand}" Padding="10,8">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <PathIcon Width="14" Height="14" Data="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm4.1 13a.6.6 0 0 1-.8.2c-2.3-1.4-5.2-1.7-8.6-.9a.6.6 0 1 1-.3-1.2c3.7-.8 6.9-.5 9.5 1.1.3.2.4.5.2.8zm1.1-2.5a.7.7 0 0 1-1 .3c-2.6-1.6-6.6-2.1-9.7-1.1a.7.7 0 1 1-.4-1.4c3.5-1.1 7.9-.6 10.9 1.3.3.2.4.6.2.9zm.1-2.6C14.2 9 9 8.8 6 9.7a.9.9 0 1 1-.5-1.7c3.5-1 9.2-.8 12.8 1.3a.9.9 0 0 1-.9 1.6z" />
+            <TextBlock Text="Send or Export…" />
+          </StackPanel>
+        </Button>
+        <ListBox SelectedIndex="{Binding PageIndex}" Background="Transparent">
+          <ListBoxItem>
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <PathIcon Width="16" Height="16" Data="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z" />
+              <TextBlock Text="All Tracks" />
+            </StackPanel>
+          </ListBoxItem>
+          <ListBoxItem>
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <PathIcon Width="16" Height="16" Data="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z" />
+              <TextBlock Text="Convert" />
+            </StackPanel>
+          </ListBoxItem>
+          <ListBoxItem>
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <PathIcon Width="16" Height="16" Data="M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z" />
+              <TextBlock Text="Export History" />
+            </StackPanel>
+          </ListBoxItem>
+        </ListBox>
+      </DockPanel>
+    </Border>
+
+    <Panel>
+      <!-- Library -->
+      <Grid ColumnDefinitions="*,320" IsVisible="{Binding IsLibrary}">
+        <DockPanel Margin="18,14,12,0">
+          <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" Margin="0,0,0,12">
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Classes="title" Text="All Tracks" />
+              <TextBlock Classes="secondary" Text="{Binding Heading}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+              <TextBox Width="220" PlaceholderText="Search" Text="{Binding Search}" VerticalAlignment="Center" />
+              <Button Content="Add Files…" Command="{Binding AddFilesCommand}" />
+              <Button Content="Add Folder…" Command="{Binding AddFolderCommand}" />
+            </StackPanel>
+          </Grid>
+          <Panel>
+            <StackPanel IsVisible="{Binding IsEmpty}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="8" Margin="0,0,0,80">
+              <Image Source="/Assets/LocalPress.png" Width="72" Height="72" Opacity="0.85" />
+              <TextBlock Text="Drop music here" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
+              <TextBlock Classes="secondary" TextAlignment="Center" Width="320" TextWrapping="Wrap"
+                         Text="MP3 and M4A files join your library. Other audio and video files go to Convert. Your originals are never changed." />
+            </StackPanel>
+            <ListBox x:Name="TrackList" ItemsSource="{Binding Visible}" SelectionMode="Multiple" Background="Transparent"
+                     IsVisible="{Binding !IsEmpty}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="local:TrackItem">
+                  <Grid ColumnDefinitions="Auto,*,Auto,Auto" Height="48">
+                    <Border Width="44" Height="44" CornerRadius="5" ClipToBounds="True"
+                            Background="{DynamicResource PlaceholderBrush}">
+                      <Panel>
+                        <PathIcon Width="18" Height="18" Foreground="{DynamicResource SecondaryTextBrush}" Data="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z" />
+                        <Image Source="{Binding Cover}" Stretch="UniformToFill" />
+                      </Panel>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="12,0" VerticalAlignment="Center">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <Ellipse Width="6" Height="6" Fill="{StaticResource BrandBrush}" IsVisible="{Binding Edited}"
+                                 VerticalAlignment="Center" ToolTip.Tip="Has edits that haven’t been sent yet" />
+                      </StackPanel>
+                      <TextBlock Classes="secondary" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Classes="secondary" Text="{Binding Format}" Width="44" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="3" Classes="secondary" Text="{Binding Length}" Width="52" TextAlignment="Right" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+              <ListBox.ContextMenu>
+                <ContextMenu>
+                  <MenuItem Header="Send or Export…" Command="{Binding SendCommand}" />
+                  <MenuItem Header="Revert to File’s Tags" Command="{Binding RevertEditsCommand}" />
+                  <Separator />
+                  <MenuItem Header="Remove from LocalPress" Command="{Binding RemoveSelectedCommand}" />
+                </ContextMenu>
+              </ListBox.ContextMenu>
+            </ListBox>
+          </Panel>
+        </DockPanel>
+
+        <!-- Inspector -->
+        <Border Grid.Column="1" BorderBrush="{DynamicResource StrokeBrush}" BorderThickness="1,0,0,0">
+          <Panel>
+            <StackPanel IsVisible="{Binding !HasSelection}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6">
+              <TextBlock Text="No Selection" FontWeight="SemiBold" HorizontalAlignment="Center" />
+              <TextBlock Classes="secondary" Text="Select tracks to edit their tags and cover artwork."
+                         TextWrapping="Wrap" Width="220" TextAlignment="Center" />
+            </StackPanel>
+            <DockPanel IsVisible="{Binding HasSelection}">
+              <StackPanel DockPanel.Dock="Bottom" Margin="16,10,16,14" Spacing="8">
+                <TextBlock Text="{Binding EditIssue}" Foreground="{DynamicResource CriticalBrush}"
+                           TextWrapping="Wrap" IsVisible="{Binding EditIssue, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <Grid ColumnDefinitions="*,8,*">
+                  <Button Content="Revert" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Command="{Binding RevertEditsCommand}" />
+                  <Button Grid.Column="2" Classes="accent" Content="Apply" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                          Command="{Binding ApplyEditsCommand}" HotKey="Ctrl+Enter" />
+                </Grid>
+              </StackPanel>
+              <ScrollViewer Padding="16,14,16,0">
+                <StackPanel Spacing="4">
+                  <TextBlock Text="{Binding SelectionTitle}" FontWeight="SemiBold" FontSize="15" TextTrimming="CharacterEllipsis" />
+                  <Border Width="200" Height="200" CornerRadius="10" ClipToBounds="True" Margin="0,10,0,6" HorizontalAlignment="Center"
+                          Background="{DynamicResource PlaceholderBrush}">
+                    <Panel>
+                      <PathIcon Width="54" Height="54" Foreground="{DynamicResource SecondaryTextBrush}" Data="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"
+                                IsVisible="{Binding !CoverMixed}" />
+                      <Image Source="{Binding SelectionCover}" Stretch="UniformToFill" />
+                      <TextBlock Classes="secondary" Text="Mixed Artwork" IsVisible="{Binding CoverMixed}"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Panel>
+                  </Border>
+                  <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+                    <Button Content="Choose Artwork…" Command="{Binding ChooseArtworkCommand}" />
+                    <Button Content="Remove" Command="{Binding RemoveArtworkCommand}" />
+                  </StackPanel>
+                  <ItemsControl ItemsSource="{Binding Editors}" Margin="0,8,0,0">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="local:FieldEditor">
+                        <StackPanel Margin="0,6,0,0" Spacing="3">
+                          <TextBlock Classes="secondary" FontSize="12" Text="{Binding Label}" />
+                          <TextBox Text="{Binding Value}" PlaceholderText="{Binding Placeholder}" AcceptsReturn="{Binding Multiline}"
+                                   TextWrapping="Wrap" MaxHeight="120" />
+                        </StackPanel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </ScrollViewer>
+            </DockPanel>
+          </Panel>
+        </Border>
+      </Grid>
+
+      <!-- Convert -->
+      <ScrollViewer IsVisible="{Binding IsConvert}">
+        <StackPanel Margin="28,18" MaxWidth="760" Spacing="6">
+          <TextBlock Classes="title" Text="Convert" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap"
+                     Text="Paste links or choose local files. FLAC, WAV, AIFF, Ogg and video files become new copies; originals stay untouched." />
+          <Border Classes="card" Margin="0,12,0,0" IsVisible="{Binding EngineMissing}">
+            <TextBlock TextWrapping="Wrap" Text="The converter engine isn’t installed beside LocalPress, so converting is unavailable. Download the complete release zip." />
+          </Border>
+          <TextBlock Classes="header" Text="Sources" />
+          <Border Classes="card">
+            <StackPanel Spacing="10">
+              <TextBox Text="{Binding ConvertLinks}" AcceptsReturn="True" TextWrapping="NoWrap" Height="110"
+                       PlaceholderText="Paste one or more http or https links, one per line" FontFamily="Consolas,Menlo,monospace" />
+              <Button Content="Choose Files…" Command="{Binding ChooseConvertFilesCommand}" />
+            </StackPanel>
+          </Border>
+          <TextBlock Classes="header" Text="Output" />
+          <Border Classes="card">
+            <Grid ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="10">
+              <TextBlock Text="Format" VerticalAlignment="Center" />
+              <ComboBox Grid.Column="1" ItemsSource="{Binding Formats}" SelectedItem="{Binding SelectedFormat}" MinWidth="200" />
+              <TextBlock Grid.Row="1" Text="Quality" VerticalAlignment="Center" />
+              <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Qualities}" SelectedItem="{Binding SelectedQuality}" MinWidth="200" />
+              <TextBlock Grid.Row="2" Text="Save to" VerticalAlignment="Center" />
+              <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{Binding ConvertFolder}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="380" />
+                <Button Content="Choose…" Command="{Binding ChooseConvertFolderCommand}" />
+              </StackPanel>
+              <CheckBox Grid.Row="3" Grid.Column="1" Content="Add MP3 and M4A results to the library" IsChecked="{Binding AddConversions}" />
+            </Grid>
+          </Border>
+          <Button Classes="accent" Content="Convert" Margin="0,14,0,0" HorizontalAlignment="Right" Padding="18,7"
+                  Command="{Binding ConvertCommand}" IsEnabled="{Binding !Converting}" />
+          <TextBlock Classes="header" Text="Queue" IsVisible="{Binding Jobs.Count}" />
+          <ItemsControl ItemsSource="{Binding Jobs}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="local:JobItem">
+                <Border Classes="card" Margin="0,0,0,8">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                      <TextBlock Classes="secondary" Text="{Binding Stage}" TextWrapping="Wrap" />
+                      <ProgressBar Minimum="0" Maximum="1" Value="{Binding Fraction}" IsIndeterminate="{Binding Indeterminate}"
+                                   IsVisible="{Binding Running}" />
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="Show" VerticalAlignment="Center" Margin="12,0,0,0"
+                            Command="{Binding $parent[ItemsControl].((local:MainViewModel)DataContext).RevealJobCommand}"
+                            CommandParameter="{Binding}" IsVisible="{Binding Output, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- History -->
+      <DockPanel IsVisible="{Binding IsHistory}" Margin="28,18,28,0">
+        <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+          <TextBlock Classes="title" Text="Export History" />
+          <TextBlock Classes="secondary" Text="Every copy LocalPress has sent or exported, newest first." />
+        </StackPanel>
+        <ListBox ItemsSource="{Binding History}" Background="Transparent">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="local:ReceiptItem">
+              <Grid ColumnDefinitions="Auto,*,Auto" Margin="0,4">
+                <Ellipse Width="10" Height="10" Margin="2,0,12,0" VerticalAlignment="Center"
+                         Fill="{DynamicResource SuccessBrush}" IsVisible="{Binding !Failed}" />
+                <Ellipse Width="10" Height="10" Margin="2,0,12,0" VerticalAlignment="Center"
+                         Fill="{DynamicResource CriticalBrush}" IsVisible="{Binding Failed}" />
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="secondary" Text="{Binding Detail}" TextWrapping="Wrap" />
+                  <TextBlock Classes="secondary" FontSize="12" Text="{Binding Summary}" />
+                </StackPanel>
+                <Button Grid.Column="2" Content="Show" VerticalAlignment="Center" IsVisible="{Binding HasFile}"
+                        Command="{Binding $parent[ListBox].((local:MainViewModel)DataContext).RevealCommand}" CommandParameter="{Binding}" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Panel>
+  </DockPanel>
+</Window>

@@ -7,7 +7,9 @@
 	<key>CFBundleExecutable</key>
 	<string>LocalPress</string>
 	<key>CFBundleIconFile</key>
-	<string>LocalPress</string>
+	<string>AppIcon</string>
+	<key>CFBundleIconName</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>studio.localpress.mac</string>
 	<key>CFBundleName</key>

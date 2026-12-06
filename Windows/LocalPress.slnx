@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LocalPress.App/LocalPress.App.csproj" />
+    <Project Path="src/LocalPress.Core/LocalPress.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LocalPress.Core.Tests/LocalPress.Core.Tests.csproj" />
+  </Folder>
+</Solution>

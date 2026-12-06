@@ -11,13 +11,35 @@ enum Sheet: String, Identifiable {
     var id: Self { self }
 }
 enum Destination: String, CaseIterable {
-    case music = "Apple Music", folder = "Folder", both = "Folder and Music"
+    case music = "Apple Music", spotify = "Spotify", folder = "Folder", both = "Folder and Music"
     var symbol: String {
         switch self {
         case .music: return "music.note"
+        case .spotify: return "headphones"
         case .folder: return "folder"
         case .both: return "square.and.arrow.down.on.square"
         }
+    }
+    var toMusic: Bool { self == .music || self == .both }
+    /// Shown while a Send or Export runs.
+    var progressLabel: String {
+        switch self {
+        case .music, .both: return "Sending to Music"
+        case .spotify: return "Sending to Spotify"
+        case .folder: return "Exporting"
+        }
+    }
+
+    /// The folder Spotify is told to watch under Settings › Local Files.
+    static var spotifyFolder: URL {
+        get { UserDefaults.standard.string(forKey: "spotifyFolder").map { URL(fileURLWithPath: $0, isDirectory: true) } ?? SpotifyDelivery.defaultFolder }
+        set { UserDefaults.standard.set(newValue.path, forKey: "spotifyFolder") }
+    }
+    /// The FFmpeg binary inside the bundled converter engine.
+    static var ffmpeg: URL? {
+        guard let binaries = Bundle.main.resourceURL?.appendingPathComponent("MediaPress/packages/imageio_ffmpeg/binaries"),
+              let names = try? FileManager.default.contentsOfDirectory(atPath: binaries.path) else { return nil }
+        return names.filter { $0.hasPrefix("ffmpeg-") }.sorted().first.map { binaries.appendingPathComponent($0) }
     }
 }
 enum TrackSort: String, CaseIterable {
@@ -478,10 +500,17 @@ final class Workspace: ObservableObject {
     }
 
     func deliver(skip: Bool) {
-        let tracks = targets, p = project, store = media, toMusic = destination != .folder
+        let tracks = targets, p = project, store = media, target = destination, toMusic = target.toMusic
         guard !busy, export == nil, !tracks.isEmpty else { return }
         var folder = store.prepared
-        if destination != .music {
+        let ffmpeg = Destination.ffmpeg
+        if target == .spotify {
+            if ffmpeg == nil && tracks.contains(where: SpotifyDelivery.needsEncoding) {
+                report(["The converter engine is missing, so AAC and Apple Lossless tracks can't be turned into MP3 for Spotify."])
+                return
+            }
+            folder = Destination.spotifyFolder
+        } else if target != .music {
             let panel = NSOpenPanel()
             panel.canChooseDirectories = true; panel.canChooseFiles = false
             panel.canCreateDirectories = true; panel.prompt = "Use folder"
@@ -490,8 +519,11 @@ final class Workspace: ObservableObject {
         }
         let output = folder
         sheet = nil
-        export = ExportProgress(completed: 0, total: tracks.count, current: "", toMusic: toMusic)
-        var seen = Set(toMusic ? receipts.filter { $0.state == .imported }.map(\.digest) : [])
+        export = ExportProgress(completed: 0, total: tracks.count, current: "", destination: target)
+        // Duplicates are skipped against earlier sends to the same place: Music imports, or files in the Spotify folder.
+        var seen = Set(toMusic ? receipts.filter { $0.state == .imported }.map(\.digest)
+                       : target == .spotify ? receipts.filter { $0.state == .prepared && $0.file?.deletingLastPathComponent().standardizedFileURL == output.standardizedFileURL && FileManager.default.fileExists(atPath: $0.file!.path) }.map(\.digest)
+                       : [])
         Task {
             defer { export = nil }
             for (index, track) in tracks.enumerated() {
@@ -510,6 +542,10 @@ final class Workspace: ObservableObject {
                             let item = Receipt(track: track, project: p, state: .skipped, detail: "Byte-identical source already delivered.")
                             try store.save(item); return item
                         }
+                        if target == .spotify {
+                            let encode = ffmpeg.map(SpotifyDelivery.encoder) ?? { _, _ in throw PressError("The MP3 encoder is missing.") }
+                            return try store.deliverToSpotify(track, project: p, destination: output, encode: encode)
+                        }
                         return try store.deliver(track, project: p, destination: output, toMusic: toMusic)
                     }.value
                     receipts.insert(receipt, at: 0)
@@ -519,8 +555,21 @@ final class Workspace: ObservableObject {
                 }
             }
             export?.completed = tracks.count
-            status = "Export finished"; if sheet == nil { sheet = .history }
+            status = "Export finished"
+            if target == .spotify { openSpotify() }
+            if sheet == nil { sheet = .history }
         }
+    }
+}
+
+extension Workspace {
+    /// Bring Spotify forward so it rescans its Local Files folders and the new songs appear.
+    func openSpotify() {
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: SpotifyDelivery.bundleID) else {
+            status = "Export finished · Spotify isn’t installed, so the MP3s are waiting in the Spotify folder"
+            return
+        }
+        NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration())
     }
 }
 
@@ -528,7 +577,8 @@ struct ExportProgress: Equatable {
     var completed: Int
     var total: Int
     var current: String
-    var toMusic: Bool
+    var destination: Destination
+    var toMusic: Bool { destination.toMusic }
     var cancelling = false
     var fraction: Double { total == 0 ? 0 : Double(completed) / Double(total) }
 }

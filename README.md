@@ -1,6 +1,6 @@
 # LocalPress
 
-A native macOS app for getting your own music into Apple Music properly: import local files or links, organise tracks into releases, fix tags and artwork in bulk, then send verified copies straight to Music.
+A native macOS app for getting your own music into Apple Music and Spotify properly: import local files or links, organise tracks into releases, fix tags and artwork in bulk, then send verified copies straight to Music or Spotify. There's also a [Windows version](#windows).
 
 ![LocalPress library with the inspector open](docs/localpress.jpg)
 
@@ -9,7 +9,7 @@ A native macOS app for getting your own music into Apple Music properly: import 
 - **Organise:** drop in files or folders, group tracks into albums, EPs and singles, and edit tags for many tracks at once.
 - **Customise:** artwork with crop and zoom, MusicBrainz lookups with a before-and-after preview, tags from filenames.
 - **Convert:** links or local files to MP3, M4A (AAC or Apple Lossless), FLAC, WAV, MP4 or MKV, with visual trimming.
-- **Send to Music:** every copy is re-read and verified before Music imports it. Your original files are never changed.
+- **Send to Music or Spotify:** every copy is re-read and verified before Music imports it or Spotify picks it up. Your original files are never changed.
 
 ## Requirements
 
@@ -45,9 +45,15 @@ The artwork view has a size slider in its corner. Hover a cover to preview it, d
 
 On macOS 26, when built with Xcode 26 or later, floating controls such as the player display and artwork size slider use Liquid Glass. Older systems and toolchains get the standard materials.
 
-## Send tracks to Music or a folder
+## Send tracks to Music, Spotify or a folder
 
 The library opens in artwork view. Click a cover to select a track, or Command-click multiple covers. Click **Send or Export** in the toolbar, choose the destination, review the track count, then confirm. The window stays usable while tracks are exported: the player area shows progress and a **Stop** button, which finishes the current track and stops before the next. With no selection, the export uses all tracks in the current view. Collections organize tracks within a project. **Track Tools** stays at the bottom of the inspector.
+
+### Spotify
+
+Spotify has no way for apps to upload songs, so LocalPress uses Spotify's **Local Files**. Choose **Spotify** in **Send or Export** (or **File › Send to Spotify…**). Verified copies go into a folder, `~/Music/LocalPress for Spotify` unless you change it, and LocalPress opens Spotify afterwards so it picks them up. Spotify's phone app only plays MP3 local files, so AAC and Apple Lossless tracks are converted to 320 kbps MP3 with the bundled FFmpeg; the tags and cover are then written again and checked, and the MP3's length is compared with the original.
+
+The first time, in Spotify open **Settings**, turn on **Show Local Files**, click **Add a source** and choose that folder. To play the songs on your phone, add them to a playlist and download it while the phone and computer are on the same Wi‑Fi.
 
 ## From URL or local file to Music
 
@@ -114,13 +120,28 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer ./Scripts/package.sh
 
 The converter (`Engine/converter.py`) runs on a bundled copy of Python 3.13, so install Python 3.13 from python.org before packaging. The first `package.sh` run downloads the packages pinned in `Engine/requirements.txt` from PyPI into `.build/engine/`; later builds reuse them offline. See `THIRD-PARTY-NOTICES.md` for every bundled component and its licence. The package script produces the app for the host architecture and applies a local ad-hoc signature. Public distribution requires Developer ID signing and notarization. The fixture tests use native macOS audio codecs and temporary directories. They exercise a recursive 100-track batch with one additional corrupt file, shared metadata and overrides, tag and artwork round trips, source and encoded audio preservation, filename collisions, and a simulated Music denial.
 
+## Windows
+
+`Windows/` holds LocalPress for Windows 10 and 11 (x64), built with .NET 10 and [Avalonia](https://avaloniaui.net). It shares the converter (`Engine/converter.py` and the pinned packages) and the verification approach with the Mac app, and sends to **Spotify** or a folder; Apple Music on Windows can't be automated. It covers the library, multi-track tag and artwork editing, Convert, Send and Export History. Collections, MusicBrainz lookups, the player and visual trimming are Mac-only for now.
+
+To install, download `LocalPress-<version>-Windows-x64.zip` from Releases, unzip it somewhere permanent and open `LocalPress.exe`. It isn't signed, so Windows SmartScreen asks first: click **More info**, then **Run anyway**.
+
+Build and test it on macOS, Linux or Windows with the [.NET 10 SDK](https://dot.net):
+
+```sh
+dotnet test Windows/LocalPress.slnx
+./Scripts/package-windows.sh
+```
+
+The tests use the same audio fixtures as the Mac tests. Conversion tests use `LOCALPRESS_ENGINE` (a converter engine folder) or, on a Mac, the engine inside `dist/LocalPress.app` once `package.sh` has run. `package-windows.sh` publishes a self-contained `LocalPress.exe`, adds python.org's embeddable Python (checksum-pinned) and the Windows builds of the pinned packages, and writes `dist/LocalPress-<version>-Windows-x64.zip`. The Windows app keeps its library in `%LOCALAPPDATA%\LocalPress`. The GitHub Actions workflow in `.github/workflows/windows.yml` builds the package and runs the tests, including real conversions, on Windows.
+
 ## Making a release
 
 ```sh
 ./Scripts/release.sh
 ```
 
-This packages the app and writes two files to `dist/`: `LocalPress-<version>.zip` (the app) and `LocalPress-<version>-GPL-sources.zip` (source for the GPL components it bundles; see below). Attach both to the GitHub release. Before tagging, set `LocalPressHomepage` in `Resources/Info.plist` to the project's URL; MusicBrainz asks clients to include a contact address in their requests.
+This packages both apps and writes three files to `dist/`: `LocalPress-<version>.zip` (the Mac app), `LocalPress-<version>-Windows-x64.zip` (the Windows app, when the .NET SDK is installed) and `LocalPress-<version>-GPL-sources.zip` (source for the GPL components they bundle; see below). Attach all three to the GitHub release. Before tagging, set `LocalPressHomepage` in `Resources/Info.plist` to the project's URL; MusicBrainz asks clients to include a contact address in their requests.
 
 ## Release scope
 
@@ -132,4 +153,4 @@ The Swift package separates the interface (`Sources/LocalPress/App`, `Model`, `V
 
 LocalPress is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License](LICENSE), version 3 or later.
 
-The app bundles third-party components under their own licences, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Two of them, FFmpeg (as built) and mutagen, are GPL-licensed; their source is published with each release as `LocalPress-<version>-GPL-sources.zip`.
+The app bundles third-party components under their own licences, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Two of them, FFmpeg (as built) and mutagen, are GPL-licensed; their source is published with each release as `LocalPress-<version>-GPL-sources.zip`. The Windows app also uses TagLib# (LGPL-2.1), shipped as a separate `TagLibSharp.dll` so it can be replaced.

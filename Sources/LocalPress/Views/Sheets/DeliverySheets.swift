@@ -6,6 +6,7 @@ struct DeliverySheet: View {
     @EnvironmentObject var model: Workspace
     @Environment(\.dismiss) var dismiss
     @AppStorage("skipIdenticalFiles") private var skip = true
+    @AppStorage("spotifyFolder") private var spotifyPath = ""
 
     var body: some View {
         let tracks = model.targets
@@ -25,10 +26,10 @@ struct DeliverySheet: View {
                         Toggle("Skip byte-identical duplicates", isOn: $skip)
                     }
                 } footer: {
-                    Text(model.destination == .music
-                         ? "Verified copies are kept in LocalPress so Music can reference them in place."
-                         : "You’ll choose the folder next. Existing files are never overwritten.")
+                    Text(footnote(converting: tracks.filter(SpotifyDelivery.needsEncoding).count))
                 }
+
+                if model.destination == .spotify { spotifySection }
 
                 Section("Review") {
                     if issues.isEmpty {
@@ -61,7 +62,7 @@ struct DeliverySheet: View {
                 Section {
                     Label("Original files stay in place", systemImage: "lock.fill")
                     Label("Tags, artwork and encoded audio are verified on every copy", systemImage: "checkmark.seal.fill")
-                    if model.destination != .folder {
+                    if model.destination.toMusic {
                         Label("Music may ask for Automation access the first time", systemImage: "hand.raised.fill")
                     }
                     if custom {
@@ -72,10 +73,11 @@ struct DeliverySheet: View {
                 .font(.callout)
             }
             .sheetForm(height: formHeight(review: max(1, issues.count) + min(4, errors.count), custom: custom))
+            .onAppear { spotifyPath = Destination.spotifyFolder.path }
         } footer: {
             Spacer()
             Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
-            Button(model.destination == .music ? "Send to Music" : model.destination == .both ? "Export and Send…" : "Export…") {
+            Button(actionTitle) {
                 model.deliver(skip: skip)
             }
             .keyboardShortcut(.defaultAction)
@@ -83,10 +85,58 @@ struct DeliverySheet: View {
         }
     }
 
+    private var actionTitle: String {
+        switch model.destination {
+        case .music: return "Send to Music"
+        case .spotify: return "Send to Spotify"
+        case .both: return "Export and Send…"
+        case .folder: return "Export…"
+        }
+    }
+
+    private func footnote(converting: Int) -> String {
+        switch model.destination {
+        case .music: return "Verified copies are kept in LocalPress so Music can reference them in place."
+        case .spotify:
+            let mp3 = converting == 0 ? "MP3 copies go" : quantity(converting, "AAC or Apple Lossless track") + " will be converted to 320 kbps MP3, which Spotify can play on every device, and go"
+            return "\(mp3) into the Spotify folder. Spotify opens afterwards to pick them up."
+        case .folder, .both: return "You’ll choose the folder next. Existing files are never overwritten."
+        }
+    }
+
+    /// Spotify only sees folders added once under Settings › Local Files.
+    private var spotifySection: some View {
+        Section {
+            LabeledContent("Spotify Folder") {
+                HStack(spacing: 6) {
+                    let url = URL(fileURLWithPath: spotifyPath, isDirectory: true)
+                    Text(url.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                    Button("Show in Finder") {
+                        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+                        NSWorkspace.shared.activateFileViewerSelecting([url])
+                    }
+                    Button("Change…") {
+                        if let picked = choosePanel(directories: true, files: false, prompt: "Use Folder", start: url).first {
+                            Destination.spotifyFolder = picked
+                            spotifyPath = picked.path
+                        }
+                    }
+                }
+                .controlSize(.small)
+            }
+        } header: {
+            Text("Spotify")
+        } footer: {
+            Text("First time only: in Spotify, open Settings, turn on Show Local Files, click Add a Source and choose this folder. To play on your phone, add the songs to a playlist and download it on the same Wi‑Fi.")
+        }
+    }
+
     /// Destination section plus one row per review line and note; long reviews scroll.
     private func formHeight(review: Int, custom: Bool) -> CGFloat {
         var rows = review + 2
-        if model.destination != .folder { rows += 2 }   // skip toggle and the Music note
+        if model.destination != .folder { rows += 1 }   // skip toggle
+        if model.destination.toMusic { rows += 1 }      // the Music note
+        if model.destination == .spotify { rows += 3 }  // folder row and setup steps
         if custom { rows += 1 }
         return min(540, 222 + 38 * CGFloat(rows))
     }

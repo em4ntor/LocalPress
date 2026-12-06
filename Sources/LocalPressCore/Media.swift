@@ -125,8 +125,13 @@ public struct MediaStore: Sendable {
             frames += Int64(buffer.frameLength)
         }
         guard frames > 0 else { throw PressError("The prepared file contains no readable audio.") }
+        return try Self.publish(copy, title: project.title(track), ext: ext, in: destination)
+    }
+
+    /// Move a finished copy into `destination` under the track's title, never replacing an existing file.
+    static func publish(_ file: URL, title: String, ext: String, in destination: URL) throws -> URL {
         let invalid = CharacterSet(charactersIn: "/:\\").union(.controlCharacters)
-        let clean = project.title(track).components(separatedBy: invalid).joined(separator: "-")
+        let clean = title.components(separatedBy: invalid).joined(separator: "-")
             .trimmingCharacters(in: CharacterSet(charactersIn: ". ").union(.whitespacesAndNewlines))
         var name = ""
         for char in clean {
@@ -137,7 +142,7 @@ public struct MediaStore: Sendable {
         for number in 1...10000 {
             let suffix = number == 1 ? "" : " (\(number))"
             let output = destination.appendingPathComponent(name + suffix + "." + ext)
-            do { try fm.moveItem(at: copy, to: output); return output }
+            do { try FileManager.default.moveItem(at: file, to: output); return output }
             catch let error as NSError where error.domain == NSCocoaErrorDomain && error.code == NSFileWriteFileExistsError { continue }
         }
         throw PressError("Too many files share this name at the destination.")

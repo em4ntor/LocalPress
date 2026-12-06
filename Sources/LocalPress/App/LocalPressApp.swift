@@ -50,6 +50,8 @@ struct AppCommands: Commands {
             Button("Save Workspace") { model.save(immediately: true) }.keyboardShortcut("s").disabled(model.busy)
             Button("Export Prepared Files…") { model.destination = .folder; model.sheet = .delivery }
                 .keyboardShortcut("e").disabled(model.busy || model.targets.isEmpty || model.export != nil)
+            Button("Send to Spotify…") { model.destination = .spotify; model.sheet = .delivery }
+                .disabled(model.busy || model.targets.isEmpty || model.export != nil)
             Divider()
             Button("Export History") { model.sheet = .history }.keyboardShortcut("y", modifiers: [.command, .shift])
         }

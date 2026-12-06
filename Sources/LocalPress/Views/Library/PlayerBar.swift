@@ -49,7 +49,7 @@ struct PlayerBar: View {
         HStack(spacing: 10) {
             Group {
                 if model.export != nil {
-                    Image(systemName: model.export?.toMusic == true ? "music.note" : "square.and.arrow.up")
+                    Image(systemName: model.export?.destination.symbol ?? "square.and.arrow.up")
                         .font(.system(size: 16, weight: .medium)).foregroundStyle(.tint)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(.tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 5, style: .continuous))
@@ -64,7 +64,7 @@ struct PlayerBar: View {
             VStack(spacing: 3) {
                 if let export = model.export {
                     Text(export.cancelling ? "Stopping after this track…"
-                         : (export.toMusic ? "Sending to Music · " : "Exporting · ") + "\(min(export.completed + 1, export.total)) of \(export.total)")
+                         : (export.destination.progressLabel + " · ") + "\(min(export.completed + 1, export.total)) of \(export.total)")
                         .font(.callout.weight(.medium)).lineLimit(1)
                     HStack(spacing: 8) {
                         ProgressView(value: export.fraction).progressViewStyle(.linear).controlSize(.small)
