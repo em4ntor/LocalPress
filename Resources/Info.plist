@@ -16,6 +16,8 @@
 	<string>LocalPress</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
+	<key>LocalPressHomepage</key>
+	<string>https://github.com/em4ntor/LocalPress</string>
 	<key>CFBundleShortVersionString</key>
 	<string>0.9.0</string>
 	<key>CFBundleVersion</key>

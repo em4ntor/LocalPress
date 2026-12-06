@@ -1,32 +1,82 @@
-# LocalPress
+<p align="center">
+  <img src="Windows/src/LocalPress.App/Assets/LocalPress.png" width="128" alt="LocalPress icon">
+</p>
 
-A native macOS app for getting your own music into Apple Music and Spotify properly: import local files or links, organise tracks into releases, fix tags and artwork in bulk, then send verified copies straight to Music or Spotify. There's also a [Windows version](#windows).
+<h1 align="center">LocalPress</h1>
 
-![LocalPress library with the inspector open](docs/localpress.jpg)
+<p align="center">
+  <b>Your music. Your way.</b><br>
+  A tiny pressing plant for your desk: tag it, cover it, convert it, and ship it to Apple Music or Spotify, perfectly labelled.
+</p>
 
-*Illustration from the launch film; albums and artwork are fictional.*
+<p align="center">
+  <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-000000?logo=apple&logoColor=white">
+  <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=windows11&logoColor=white">
+  <img alt="Apple Music and Spotify" src="https://img.shields.io/badge/sends%20to-Apple%20Music%20%C2%B7%20Spotify-6B5BE6">
+  <img alt="Licence: GPL-3.0-or-later" src="https://img.shields.io/badge/licence-GPL--3.0--or--later-blue">
+  <img alt="No tracking" src="https://img.shields.io/badge/tracking-none-2ea44f">
+</p>
 
-- **Organise:** drop in files or folders, group tracks into albums, EPs and singles, and edit tags for many tracks at once.
-- **Customise:** artwork with crop and zoom, MusicBrainz lookups with a before-and-after preview, tags from filenames.
-- **Convert:** links or local files to MP3, M4A (AAC or Apple Lossless), FLAC, WAV, MP4 or MKV, with visual trimming.
-- **Send to Music or Spotify:** every copy is re-read and verified before Music imports it or Spotify picks it up. Your original files are never changed.
+<p align="center">
+  <a href="https://github.com/em4ntor/LocalPress/raw/main/docs/media/LocalPress-Launch-4K60.mp4">
+    <img src="docs/media/preview.gif" width="760" alt="Highlights from the LocalPress launch film: loose files become a tidy library with artwork, then go to Apple Music">
+  </a>
+  <br>
+  <sub>▶ <a href="https://github.com/em4ntor/LocalPress/raw/main/docs/media/LocalPress-Launch-4K60.mp4"><b>Watch the 55-second launch film in 4K 60 fps</b></a> · albums, artists and artwork in the film are fictional</sub>
+</p>
 
-## Requirements
+---
 
-- A Mac with Apple Silicon (M1 or later). The bundled converter is arm64 only.
-- macOS 14 Sonoma or later.
+## Why LocalPress?
 
-## Install
+You made it, bounced it and saved it as `final_FINAL_v3 (2).wav`. Then you dropped it into Apple Music and got a grey square, **Unknown Artist** and an album sorted by whoever's name comes first in the alphabet.
 
-1. Download `LocalPress-<version>.zip` from the [Releases](../../releases) page and open it.
-2. Move **LocalPress** to your Applications folder and open it.
-3. LocalPress isn't notarized by Apple, so the first launch shows a warning that Apple can't check it. Click **Done**, open **System Settings › Privacy & Security**, scroll down and click **Open Anyway** next to LocalPress. You only need to do this once.
+Streaming apps are great at music that comes from a label. They're less great at everything else: your demos, the band's EP, live sets, DJ edits, rips of your own CDs, that voice memo that turned into a song. LocalPress is the label for all of it. It takes your files, makes them look and sound like a proper release, and hands them to Apple Music or Spotify, checked and ready to play on every device.
 
-The first time you send tracks to Music, macOS asks whether LocalPress may control Music. Allow it, or drag the prepared copies into Music yourself.
+**Your originals are never touched.** LocalPress works on copies and verifies every one before it leaves.
+
+## What it does
+
+| | | macOS | Windows |
+| --- | --- | :---: | :---: |
+| 🗂️ **Organise** | Projects, albums, EPs, singles and mixtapes; shared collection values; one-click track numbering | ✅ | ✅ |
+| ✏️ **Edit** | Tags for many tracks at once, 19 fields including sort names, composer and lyrics; undo and redo | ✅ | ✅ |
+| 🎨 **Artwork** | Choose, crop and zoom covers; LocalPress keeps them consistent across a release | ✅ | ✅ |
+| 🔎 **Look up** | MusicBrainz matches with a before-and-after preview; tags from filenames | ✅ | ✅ |
+| 🧹 **Review** | Spots duplicates, missing covers, repeated track numbers and mismatched discs before you send | ✅ | ✅ |
+| 🔁 **Convert** | Links or local files to MP3, M4A (AAC or Apple Lossless), FLAC, WAV, MP4 or MKV, with presets and a queue | ✅ | ✅ |
+| ✂️ **Trim** | Drag across a waveform to trim or split one recording into several tracks | ✅ | ✅ |
+| 🎧 **Preview** | A built-in player, plus side-by-side comparison of two takes | ✅ | ✅ |
+| 🍎 **Apple Music** | Verified copies straight into your library | ✅ via Music | ✅ via the Automatically Add folder |
+| 🟢 **Spotify** | Spotify-ready MP3s in a Local Files folder, then opens Spotify | ✅ | ✅ |
+| 🛠️ **Fix library entries** | Correct tags and artwork of songs already in Apple Music | ✅ | — |
+
+<p align="center">
+  <img src="docs/localpress.jpg" width="820" alt="The LocalPress library with the inspector open">
+  <br>
+  <sub>The library and inspector on macOS (frame from the launch film)</sub>
+</p>
+
+## Getting it
+
+Grab the latest build from the [Releases](../../releases) page.
+
+**macOS** (Apple Silicon, macOS 14 Sonoma or later)
+
+1. Download `LocalPress-<version>.zip`, open it and move **LocalPress** to Applications.
+2. LocalPress isn't notarized by Apple, so the first launch shows a warning that Apple can't check it. Click **Done**, open **System Settings › Privacy & Security**, scroll down and click **Open Anyway** next to LocalPress. You only need to do this once.
+3. The first time you send tracks to Music, macOS asks whether LocalPress may control Music. Allow it, or drag the prepared copies into Music yourself.
+
+**Windows** (Windows 10 or 11, x64)
+
+1. Download `LocalPress-<version>-Windows-x64.zip` and unzip it somewhere permanent.
+2. Open `LocalPress.exe`. It isn't signed, so SmartScreen asks first: click **More info**, then **Run anyway**.
+
+Prefer to build it yourself? See [Build and test](#build-and-test) and [Windows](#windows).
 
 ## Privacy
 
-Everything happens on your Mac. LocalPress only goes online when you ask it to:
+Everything happens on your computer. LocalPress only goes online when you ask it to:
 
 - **Look Up Metadata** sends the title and artist you search for to [MusicBrainz](https://musicbrainz.org), and downloads covers from the [Cover Art Archive](https://coverartarchive.org).
 - **Convert** downloads media from the links you paste. Respect the terms of the sites you download from.
@@ -126,8 +176,6 @@ The converter (`Engine/converter.py`) runs on a bundled copy of Python 3.13, so 
 
 It sends to **Apple Music**, **Spotify** or a folder. Apple Music for Windows (and iTunes) has no scripting interface, so LocalPress hands verified copies to its *Automatically Add to Apple Music* folder, which Apple Music watches, then checks whether each copy was imported or moved to *Not Added*. LocalPress finds that folder in your Music folder; if your Apple Music media folder is elsewhere, choose it in Settings. Editing an existing Apple Music library entry needs scripting, so that one stays Mac-only.
 
-To install, download `LocalPress-<version>-Windows-x64.zip` from Releases, unzip it somewhere permanent and open `LocalPress.exe`. It isn't signed, so Windows SmartScreen asks first: click **More info**, then **Run anyway**.
-
 Build and test it on macOS, Linux or Windows with the [.NET 10 SDK](https://dot.net):
 
 ```sh
@@ -137,13 +185,17 @@ dotnet test Windows/LocalPress.slnx
 
 The tests use the same audio fixtures as the Mac tests. Conversion tests use `LOCALPRESS_ENGINE` (a converter engine folder) or, on a Mac, the engine inside `dist/LocalPress.app` once `package.sh` has run. `package-windows.sh` publishes a self-contained `LocalPress.exe`, adds python.org's embeddable Python (checksum-pinned) and the Windows builds of the pinned packages, and writes `dist/LocalPress-<version>-Windows-x64.zip`. The Windows app keeps its library in `%LOCALAPPDATA%\LocalPress`. The GitHub Actions workflow in `.github/workflows/windows.yml` builds the package and runs the tests, including real conversions, on Windows.
 
+## The launch film
+
+The film at the top of this page is made in code with [Remotion](https://www.remotion.dev): see [`Marketing/LaunchVideo`](Marketing/LaunchVideo). Its soundtrack is synthesised from scratch, and every album and artist in it is made up. The rendered 4K file lives in [`docs/media`](docs/media).
+
 ## Making a release
 
 ```sh
 ./Scripts/release.sh
 ```
 
-This packages both apps and writes three files to `dist/`: `LocalPress-<version>.zip` (the Mac app), `LocalPress-<version>-Windows-x64.zip` (the Windows app, when the .NET SDK is installed) and `LocalPress-<version>-GPL-sources.zip` (source for the GPL components they bundle; see below). Attach all three to the GitHub release. Before tagging, set `LocalPressHomepage` in `Resources/Info.plist` to the project's URL; MusicBrainz asks clients to include a contact address in their requests.
+This packages both apps and writes three files to `dist/`: `LocalPress-<version>.zip` (the Mac app), `LocalPress-<version>-Windows-x64.zip` (the Windows app, when the .NET SDK is installed) and `LocalPress-<version>-GPL-sources.zip` (source for the GPL components they bundle; see below). Attach all three to the GitHub release. `LocalPressHomepage` in `Resources/Info.plist` is the contact address MusicBrainz asks clients to send; it points at this repository.
 
 ## Release scope
 

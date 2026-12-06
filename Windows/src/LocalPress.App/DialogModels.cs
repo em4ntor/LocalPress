@@ -307,7 +307,7 @@ public sealed partial class LookupModel : DialogModel
     readonly Project project;
     readonly Track track;
     readonly Settings settings;
-    readonly string userAgent = Catalog.UserAgent(typeof(LookupModel).Assembly.GetName().Version?.ToString(3) ?? "1.0");
+    readonly string userAgent = Catalog.UserAgent(typeof(LookupModel).Assembly.GetName().Version?.ToString(3) ?? "1.0", "https://github.com/em4ntor/LocalPress");
     readonly Dictionary<Guid, Bitmap?> coverCache = [];
     CancellationTokenSource? coverLoad;
 
