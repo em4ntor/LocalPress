@@ -15,6 +15,7 @@ private struct GeneralSettings: View {
     @EnvironmentObject var model: Workspace
     @AppStorage("skipIdenticalFiles") private var skip = true
     @AppStorage("defaultConversionFolder") private var folder = ""
+    @StateObject private var downloader = LinkDownloader()
 
     var body: some View {
         Form {
@@ -37,6 +38,21 @@ private struct GeneralSettings: View {
                 }
             }
             Section {
+                LabeledContent("yt-dlp") {
+                    HStack(spacing: 8) {
+                        Text(downloader.status).foregroundStyle(.secondary)
+                        if downloader.busy { ProgressView().controlSize(.small) }
+                        Button("Check for Update") { Task { await downloader.update() } }
+                            .controlSize(.small)
+                            .disabled(downloader.busy)
+                    }
+                }
+            } header: {
+                Text("Link Downloader")
+            } footer: {
+                Text("Sites change often. If links stop converting, check for a newer downloader.")
+            }
+            Section {
                 LabeledContent("Workspace Data") {
                     Button("Show in Finder") {
                         try? FileManager.default.createDirectory(at: model.media.root, withIntermediateDirectories: true)
@@ -56,7 +72,8 @@ private struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: 380)
+        .frame(height: 470)
+        .task { await downloader.load() }
     }
 }
 

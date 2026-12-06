@@ -28,6 +28,21 @@ final class Conversion: ObservableObject {
         } catch { status = "Open the packaged LocalPress app to use the media converter." }
     }
 
+    /// Updated copies of the link downloader (yt-dlp). converter.py prefers one here when it is newer than
+    /// the bundled copy and imports cleanly, so links keep working between LocalPress releases.
+    static let downloaderFolder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("LocalPress/Downloader", isDirectory: true)
+
+    static func environment(engine: URL) -> [String: String] {
+        var env = ProcessInfo.processInfo.environment
+        env["PYTHONHOME"] = engine.appendingPathComponent("runtime").path
+        env["SSL_CERT_FILE"] = engine.appendingPathComponent("packages/certifi/cacert.pem").path
+        env["PYTHONPATH"] = engine.appendingPathComponent("packages").path
+        env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + (env["PATH"] ?? "/usr/bin:/bin")
+        env["LOCALPRESS_DOWNLOADER"] = downloaderFolder.path
+        return env
+    }
+
     func start(link: String, format: String, quality: String, folder: URL, clip: ClipRange? = nil) async {
         guard !running, let engine else { return }
         saved = nil
@@ -47,12 +62,7 @@ final class Conversion: ObservableObject {
         let pipe = Pipe()
         worker.arguments = ["-B", "-s", engine.appendingPathComponent("converter.py").path, link, format, quality, work.path]
         if let clip, let data = try? JSONEncoder().encode(clip) { worker.arguments?.append(String(decoding: data, as: UTF8.self)) }
-        var env = ProcessInfo.processInfo.environment
-        env["PYTHONHOME"] = engine.appendingPathComponent("runtime").path
-        env["SSL_CERT_FILE"] = engine.appendingPathComponent("packages/certifi/cacert.pem").path
-        env["PYTHONPATH"] = engine.appendingPathComponent("packages").path
-        env["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + (env["PATH"] ?? "/usr/bin:/bin")
-        worker.environment = env
+        worker.environment = Self.environment(engine: engine)
         worker.standardOutput = pipe
         worker.standardError = pipe
         running = true

@@ -80,6 +80,7 @@ Everything happens on your computer. LocalPress only goes online when you ask it
 
 - **Look Up Metadata** sends the title and artist you search for to [MusicBrainz](https://musicbrainz.org), and downloads covers from the [Cover Art Archive](https://coverartarchive.org).
 - **Convert** downloads media from the links you paste. Respect the terms of the sites you download from.
+- **Check for Update** in Settings › Link Downloader fetches the newest [yt-dlp](https://pypi.org/project/yt-dlp/) from PyPI. Nothing updates on its own.
 
 There is no analytics, tracking or account.
 
@@ -118,6 +119,8 @@ In the inspector’s **Track Tools** menu, **Tags from Filenames** previews titl
 Expand **Conversion** in the sidebar, then choose **Convert**, or press **⌘L**. **Queue** shows active and waiting jobs, and the Dock icon shows how many are pending. **Past Conversions** shows completed, cancelled and failed jobs, with actions to reveal files, open imported tracks or retry. Paste one or more HTTP or HTTPS media links separated by spaces or newlines. Choose a quality and export folder for MP3, M4A, FLAC, WAV, MP4 or MKV.
 
 Use **Convert and Add to Project** for MP3 or M4A to open the result in the track inspector. Each queued item remembers its original project. You can close the converter, edit tracks and switch projects while it works. Use **Convert** for export only. Completed files can be revealed in Finder.
+
+Sites change often, which can break link conversions between LocalPress releases. If links stop working, open **Settings › Link Downloader** and click **Check for Update**. LocalPress fetches the newest yt-dlp from PyPI, checks its SHA-256 and confirms it loads before switching to it. Otherwise it keeps using the copy that came with the app.
 
 LocalPress imports embedded tags and available source title, artist, album and artwork. The inspector lists the uploader separately. For a previously exported link, the queue offers **Use Existing File** or **Convert Again**. Failed items can be retried individually. Queue history saves alongside the workspace. Direct Music delivery is optional.
 

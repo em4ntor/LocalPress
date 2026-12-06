@@ -30,9 +30,14 @@ Spotify has no way for apps to upload songs, so LocalPress uses Spotify's Local 
 3. To play the songs on your phone, add them to a playlist and download it while your phone and
    computer are on the same Wi-Fi.
 
+If links stop converting
+Sites change often. Open Settings and click "Check for Update" under Link downloader to get the
+newest yt-dlp. LocalPress checks it before using it, and keeps the included copy otherwise.
+
 Privacy
 Everything happens on your computer. LocalPress only goes online to download the links you paste
-into Convert, and to search MusicBrainz when you use Look Up Metadata. Respect the terms of the sites you download from.
+into Convert, to search MusicBrainz when you use Look Up Metadata, and to fetch yt-dlp from PyPI
+when you click Check for Update. Respect the terms of the sites you download from.
 
 Your library and history are stored in %LOCALAPPDATA%\LocalPress.
 

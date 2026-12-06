@@ -77,6 +77,8 @@ public sealed class MediaStore(string root)
 
     /// Publish a verified copy with the track's edits. A failed write can only affect a private staging folder.
     public string Prepared => Path.Combine(Root, "Prepared");
+    /// Updated copies of the link downloader (yt-dlp), newer than the one bundled with the app.
+    public string Downloader => Path.Combine(Root, "Downloader");
 
     public string Prepare(Track track, Project project, string destination)
     {

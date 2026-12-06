@@ -63,6 +63,18 @@
       </StackPanel>
     </Border>
 
+    <TextBlock Classes="header" Text="Link downloader" />
+    <Border Classes="card">
+      <Grid ColumnDefinitions="*,Auto">
+        <StackPanel>
+          <TextBlock Text="yt-dlp" />
+          <TextBlock Classes="secondary caption" Text="{Binding DownloaderStatus}" TextWrapping="Wrap" />
+          <TextBlock Classes="tertiary caption" Text="Sites change often. If links stop converting, check for a newer downloader." TextWrapping="Wrap" Margin="0,4,0,0" />
+        </StackPanel>
+        <Button Grid.Column="1" Content="Check for Update" Command="{Binding UpdateDownloaderCommand}" VerticalAlignment="Center" />
+      </Grid>
+    </Border>
+
     <TextBlock Classes="header" Text="Storage" />
     <Border Classes="card">
       <StackPanel Spacing="8">

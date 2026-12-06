@@ -61,46 +61,87 @@ public sealed class Engine(string directory)
         try
         {
             var link = File.Exists(source) ? new Uri(Path.GetFullPath(source)).AbsoluteUri : source;
-            var info = new ProcessStartInfo(Python)
-            {
-                RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true,
-                StandardOutputEncoding = System.Text.Encoding.UTF8,
-            };
-            foreach (var arg in new[] { "-B", "-s", "-u", Path.Combine(Directory, "converter.py"), link, format, quality, work })
-                info.ArgumentList.Add(arg);
-            if (clip is not null)
-                info.ArgumentList.Add(JsonSerializer.Serialize(new { start = clip.Start, end = clip.End }));
-            info.Environment["PYTHONPATH"] = Path.Combine(Directory, "packages");
-            info.Environment["PYTHONUTF8"] = "1";
-            info.Environment["PYTHONIOENCODING"] = "utf-8";
-            var certificates = Path.Combine(Directory, "packages", "certifi", "cacert.pem");
-            if (File.Exists(certificates)) info.Environment["SSL_CERT_FILE"] = certificates;
-            var runtime = Path.Combine(Directory, "runtime");
-            if (System.IO.Directory.Exists(runtime)) info.Environment["PYTHONHOME"] = runtime;
-
-            using var process = Process.Start(info) ?? throw new PressException("The converter could not start.");
-            using var registration = cancel.Register(() => { try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } });
-            var stderr = process.StandardError.ReadToEndAsync(cancel);
+            var args = new List<string> { link, format, quality, work };
+            if (clip is not null) args.Add(JsonSerializer.Serialize(new { start = clip.Start, end = clip.End }));
+            var (data, stderr, exitCode) = await Run(args, progress, cancel);
             string? file = null, uploader = null, error = null;
-            while (await process.StandardOutput.ReadLineAsync(cancel) is { } line)
+            foreach (var item in data)
             {
-                JsonObject? data;
-                try { data = JsonNode.Parse(line) as JsonObject; } catch (JsonException) { continue; }
-                if (data is null) continue;
-                if (data["error"] is { } e) error = e.GetValue<string>();
-                if (data["file"] is { } f) { file = f.GetValue<string>(); uploader = data["uploader"]?.GetValue<string>(); }
-                if (data["stage"] is { } s) progress(s.GetValue<string>(), data["fraction"]?.GetValueKind() == JsonValueKind.Number ? data["fraction"]!.GetValue<double>() : null);
+                if (item["error"] is { } e) error = e.GetValue<string>();
+                if (item["file"] is { } f) { file = f.GetValue<string>(); uploader = item["uploader"]?.GetValue<string>(); }
             }
-            await process.WaitForExitAsync(cancel);
-            cancel.ThrowIfCancellationRequested();
             if (error is not null) throw new PressException(error);
-            if (process.ExitCode != 0 || file is null)
-                throw new PressException("The converter stopped unexpectedly. " + (await stderr).Trim());
+            if (exitCode != 0 || file is null)
+                throw new PressException("The converter stopped unexpectedly. " + stderr);
             return (file, uploader);
         }
         finally
         {
             try { System.IO.Directory.Delete(work, recursive: true); } catch (IOException) { }
         }
+    }
+
+    /// Where an updated copy of the link downloader (yt-dlp) lives. The converter prefers it over the bundled
+    /// copy when it is newer and imports cleanly, so links keep working between LocalPress releases.
+    public string? DownloaderFolder { get; set; }
+
+    /// The link downloader version in use, and whether it is an update rather than the bundled copy.
+    public async Task<(string Version, bool Updated)> DownloaderVersion(CancellationToken cancel = default)
+    {
+        var result = await Downloader("--downloader-version", (_, _) => { }, cancel);
+        return (result["version"]!.GetValue<string>(), result["updated"]?.GetValue<bool>() ?? false);
+    }
+
+    /// Fetch the newest yt-dlp from PyPI (verified by its SHA-256) into DownloaderFolder.
+    /// Returns the version now in use and whether anything changed.
+    public async Task<(string Version, bool Changed)> UpdateDownloader(Action<string, double?> progress, CancellationToken cancel = default)
+    {
+        var result = await Downloader("--update-downloader", progress, cancel);
+        return (result["version"]!.GetValue<string>(), result["changed"]?.GetValue<bool>() ?? false);
+    }
+
+    async Task<JsonObject> Downloader(string command, Action<string, double?> progress, CancellationToken cancel)
+    {
+        var folder = DownloaderFolder ?? throw new PressException("No folder is set for link downloader updates.");
+        var (data, stderr, _) = await Run([command, folder], progress, cancel);
+        if (data.LastOrDefault(d => d["error"] is not null)?["error"] is { } error) throw new PressException(error.GetValue<string>());
+        return data.LastOrDefault(d => d["version"] is not null)
+            ?? throw new PressException("The converter stopped unexpectedly. " + stderr);
+    }
+
+    /// Run converter.py with `args`, passing stage lines to `progress` and collecting every JSON line it prints.
+    async Task<(List<JsonObject> Data, string Stderr, int ExitCode)> Run(IEnumerable<string> args, Action<string, double?> progress, CancellationToken cancel)
+    {
+        var info = new ProcessStartInfo(Python)
+        {
+            RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true,
+            StandardOutputEncoding = System.Text.Encoding.UTF8,
+        };
+        foreach (var arg in new[] { "-B", "-s", "-u", Path.Combine(Directory, "converter.py") }.Concat(args))
+            info.ArgumentList.Add(arg);
+        info.Environment["PYTHONPATH"] = Path.Combine(Directory, "packages");
+        info.Environment["PYTHONUTF8"] = "1";
+        info.Environment["PYTHONIOENCODING"] = "utf-8";
+        if (DownloaderFolder is not null) info.Environment["LOCALPRESS_DOWNLOADER"] = DownloaderFolder;
+        var certificates = Path.Combine(Directory, "packages", "certifi", "cacert.pem");
+        if (File.Exists(certificates)) info.Environment["SSL_CERT_FILE"] = certificates;
+        var runtime = Path.Combine(Directory, "runtime");
+        if (System.IO.Directory.Exists(runtime)) info.Environment["PYTHONHOME"] = runtime;
+
+        using var process = Process.Start(info) ?? throw new PressException("The converter could not start.");
+        using var registration = cancel.Register(() => { try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { } });
+        var stderr = process.StandardError.ReadToEndAsync(cancel);
+        var data = new List<JsonObject>();
+        while (await process.StandardOutput.ReadLineAsync(cancel) is { } line)
+        {
+            JsonObject? item;
+            try { item = JsonNode.Parse(line) as JsonObject; } catch (JsonException) { continue; }
+            if (item is null) continue;
+            data.Add(item);
+            if (item["stage"] is { } s) progress(s.GetValue<string>(), item["fraction"]?.GetValueKind() == JsonValueKind.Number ? item["fraction"]!.GetValue<double>() : null);
+        }
+        await process.WaitForExitAsync(cancel);
+        cancel.ThrowIfCancellationRequested();
+        return (data, (await stderr).Trim(), process.ExitCode);
     }
 }

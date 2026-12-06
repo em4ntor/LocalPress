@@ -495,6 +495,18 @@ public class EngineTests
     }
 
     [SkippableFact]
+    public async Task TheBundledLinkDownloaderIsUsedUntilAnUpdateArrives()
+    {
+        var engine = Find();
+        Skip.If(engine is null, "No converter engine; set LOCALPRESS_ENGINE.");
+        using var temp = new TemporaryStore();
+        engine!.DownloaderFolder = temp.Store.Downloader;
+        var (version, updated) = await engine.DownloaderVersion();
+        Assert.Matches(@"^\d{4}\.\d{2}\.\d{2}", version);
+        Assert.False(updated);
+    }
+
+    [SkippableFact]
     public async Task RangesBecomeSeparateClips()
     {
         var engine = Find();

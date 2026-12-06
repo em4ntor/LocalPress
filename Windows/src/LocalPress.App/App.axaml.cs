@@ -14,7 +14,10 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var root = Environment.GetEnvironmentVariable("LOCALPRESS_DATA") is { Length: > 0 } data ? data : Core.MediaStore.DefaultRoot;
-            var model = new MainViewModel(new Core.MediaStore(root), Core.Engine.Locate());
+            var store = new Core.MediaStore(root);
+            var engine = Core.Engine.Locate();
+            if (engine is not null) engine.DownloaderFolder = store.Downloader;
+            var model = new MainViewModel(store, engine);
             var window = new MainWindow { DataContext = model };
             desktop.MainWindow = window;
 #if DEBUG

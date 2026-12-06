@@ -58,11 +58,13 @@ static class DebugSnapshot
             await Dialog(window, new FolderReleaseWindow { DataContext = new FolderReleaseModel(model.Store, window, tracks.Select(t => (t.Id, project.Title(t), project.Value(Field.Track, t))).ToList(), "Album", "Artist", project.Cover(tracks[0]), "Folder") }, Path.Combine(folder, "15-folder.png"));
             if (model.Engine?.FFmpeg is { } ffmpeg)
                 await Dialog(window, new TrimWindow { DataContext = new TrimModel([tracks[0].Source], ffmpeg, [new ClipRange(0.5, 1.5)], model.Player) }, Path.Combine(folder, "16-trim.png"), 2500);
-            await Dialog(window, new SettingsWindow { DataContext = new SettingsModel(model.Settings, model.Store, window) }, Path.Combine(folder, "17-settings.png"));
+            await Dialog(window, new SettingsWindow { DataContext = await Loaded(new SettingsModel(model.Settings, model.Store, window, model.Engine)) }, Path.Combine(folder, "17-settings.png"));
             await Dialog(window, new PromptWindow { DataContext = new PromptModel("New Project", "Projects keep separate tracks and collections.", "Name", "New Project", "Create") }, Path.Combine(folder, "18-prompt.png"));
             File.WriteAllText(Path.Combine(folder, "done"), "");
         };
     }
+
+    static async Task<SettingsModel> Loaded(SettingsModel settings) { await settings.LoadDownloader(); return settings; }
 
     static async Task Dialog(Window owner, Window dialog, string path, int wait = 0)
     {

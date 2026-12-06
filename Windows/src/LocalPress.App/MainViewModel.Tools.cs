@@ -185,7 +185,8 @@ public sealed partial class MainViewModel
     async Task OpenSettings()
     {
         if (Dialogs is null) return;
-        var dialog = new SettingsModel(Settings, Store, Dialogs);
+        var dialog = new SettingsModel(Settings, Store, Dialogs, Engine);
+        _ = dialog.LoadDownloader();
         await Dialogs.Show(dialog);
         Settings.Save(Store);
         OnPropertyChanged(nameof(Presets));

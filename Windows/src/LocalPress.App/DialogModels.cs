@@ -1,6 +1,7 @@
 // LocalPress for Windows. SPDX-License-Identifier: GPL-3.0-or-later
 using System.Collections.ObjectModel;
 using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LocalPress.Core;
@@ -580,8 +581,39 @@ public sealed partial class TrimModel : DialogModel
     async Task TogglePlay() => await Player.Toggle(File, System.IO.Path.GetFileName(File), "");
 }
 
-public sealed partial class SettingsModel(Settings settings, MediaStore store, IDialogs dialogs) : DialogModel
+public sealed partial class SettingsModel(Settings settings, MediaStore store, IDialogs dialogs, Engine? engine = null) : DialogModel
 {
+    /// The link downloader (yt-dlp) needs updating when sites change, often more often than LocalPress is released.
+    [ObservableProperty] public partial string DownloaderStatus { get; set; } = engine is null ? "The converter engine is missing." : "Checking…";
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(UpdateDownloaderCommand))] public partial bool DownloaderBusy { get; set; }
+    bool CanUpdateDownloader => engine is not null && !DownloaderBusy;
+
+    /// Show the version in use; called when the window opens.
+    public async Task LoadDownloader()
+    {
+        if (engine is null) return;
+        try
+        {
+            var (version, updated) = await engine.DownloaderVersion();
+            DownloaderStatus = updated ? $"Version {version} (updated)" : $"Version {version} (included with LocalPress)";
+        }
+        catch (Exception e) when (e is PressException or IOException or System.ComponentModel.Win32Exception) { DownloaderStatus = e.Message; }
+    }
+
+    [RelayCommand(CanExecute = nameof(CanUpdateDownloader))]
+    async Task UpdateDownloader()
+    {
+        DownloaderBusy = true;
+        DownloaderStatus = "Checking for a newer version…";
+        try
+        {
+            var (version, changed) = await engine!.UpdateDownloader((stage, _) => Dispatcher.UIThread.Post(() => DownloaderStatus = stage));
+            DownloaderStatus = changed ? $"Updated to version {version}." : $"Version {version} is the newest.";
+        }
+        catch (Exception e) when (e is PressException or IOException or System.ComponentModel.Win32Exception) { DownloaderStatus = "Could not update: " + e.Message; }
+        finally { DownloaderBusy = false; }
+    }
+
     public Settings Settings { get; } = settings;
     public string WorkspaceFolder => store.Root;
     public string AppleMusicFolder => Settings.AppleMusicWatchFolder() ?? "Not found";

@@ -10,3 +10,4 @@ Windows/**/obj/
 
 # The launch film is a release asset, not part of the repository
 docs/media/*.mp4
+__pycache__/
