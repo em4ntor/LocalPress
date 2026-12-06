@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <AssemblyName>LocalPress</AssemblyName>
     <RootNamespace>LocalPress.App</RootNamespace>
-    <Version>0.9.0</Version>
+    <Version>0.9.1</Version>
     <Product>LocalPress</Product>
     <Copyright>Free software under the GNU GPL v3 or later.</Copyright>
     <ApplicationIcon>Assets\LocalPress.ico</ApplicationIcon>
