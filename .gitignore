@@ -7,3 +7,6 @@ Legacy/*.app/
 # .NET build output for the Windows app
 Windows/**/bin/
 Windows/**/obj/
+
+# The launch film is a release asset, not part of the repository
+docs/media/*.mp4

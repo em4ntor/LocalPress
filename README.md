@@ -18,11 +18,11 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/em4ntor/LocalPress/raw/main/docs/media/LocalPress-Launch-4K60.mp4">
+  <a href="https://github.com/em4ntor/LocalPress/releases/download/v0.9.0/LocalPress-Launch-4K60.mp4">
     <img src="docs/media/preview.gif" width="760" alt="Highlights from the LocalPress launch film: loose files become a tidy library with artwork, then go to Apple Music">
   </a>
   <br>
-  <sub>▶ <a href="https://github.com/em4ntor/LocalPress/raw/main/docs/media/LocalPress-Launch-4K60.mp4"><b>Watch the 55-second launch film in 4K 60 fps</b></a> · albums, artists and artwork in the film are fictional</sub>
+  <sub>▶ <a href="https://github.com/em4ntor/LocalPress/releases/download/v0.9.0/LocalPress-Launch-4K60.mp4"><b>Watch the 55-second launch film in 4K 60 fps</b></a> · albums, artists and artwork in the film are fictional</sub>
 </p>
 
 ---
@@ -187,7 +187,7 @@ The tests use the same audio fixtures as the Mac tests. Conversion tests use `LO
 
 ## The launch film
 
-The film at the top of this page is made in code with [Remotion](https://www.remotion.dev): see [`Marketing/LaunchVideo`](Marketing/LaunchVideo). Its soundtrack is synthesised from scratch, and every album and artist in it is made up. The rendered 4K file lives in [`docs/media`](docs/media).
+The film at the top of this page is made in code with [Remotion](https://www.remotion.dev): see [`Marketing/LaunchVideo`](Marketing/LaunchVideo). Its soundtrack is synthesised from scratch, and every album and artist in it is made up. The rendered 4K file is attached to the [0.9.0 release](https://github.com/em4ntor/LocalPress/releases/tag/v0.9.0), so it stays out of the repository's history.
 
 ## Making a release
 
