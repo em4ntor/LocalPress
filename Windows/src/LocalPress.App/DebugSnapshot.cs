@@ -17,6 +17,7 @@ static class DebugSnapshot
     {
         if (Environment.GetEnvironmentVariable("LOCALPRESS_SNAPSHOT") is not { Length: > 0 } folder) return;
         Directory.CreateDirectory(folder);
+        if (Environment.GetEnvironmentVariable("LOCALPRESS_THEME") == "Light") Application.Current!.RequestedThemeVariant = Avalonia.Styling.ThemeVariant.Light;
         window.Opened += async (_, _) =>
         {
             await Task.Delay(2500);

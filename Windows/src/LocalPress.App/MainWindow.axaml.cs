@@ -19,6 +19,23 @@ public partial class MainWindow : Window, IDialogs
         AddHandler(DragDrop.DropEvent, OnDrop);
         AddHandler(DragDrop.DragOverEvent, (_, e) => e.DragEffects = e.DataTransfer.Contains(DataFormat.File) ? DragDropEffects.Copy : DragDropEffects.None);
         AddHandler(KeyDownEvent, OnKey, RoutingStrategies.Tunnel);
+        // Windows 11 style: content runs under the caption buttons, and the top row works as the title bar.
+        if (OperatingSystem.IsWindows())
+        {
+            ExtendClientAreaToDecorationsHint = true;
+            ExtendClientAreaTitleBarHeightHint = TitleBar.Height;
+            CaptionSpace.Width = 150;
+        }
+        TitleBar.PointerPressed += TitleBarPressed;
+    }
+
+    void TitleBarPressed(object? sender, PointerPressedEventArgs e)
+    {
+        // Only the empty parts of the title bar move the window; the menu and search keep their clicks.
+        if (!IsExtendedIntoWindowDecorations || e.Source is not (Grid or Panel or StackPanel or TextBlock or Image)) return;
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (e.ClickCount == 2) WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+        else BeginMoveDrag(e);
     }
 
     MainViewModel? Model => DataContext as MainViewModel;

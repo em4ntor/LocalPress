@@ -43,6 +43,7 @@ public sealed partial class MainViewModel : ObservableObject
         {
             if (e.PropertyName == nameof(Player.Failure) && Player.Failure is { } failure) Status = failure;
             if (e.PropertyName == nameof(Player.Playing)) OnPropertyChanged(nameof(PlayLabel));
+            if (e.PropertyName == nameof(Player.Source)) OnPropertyChanged(nameof(NowPlayingCover));
         };
         Editors = new(new[] { Field.Title, Field.Artist, Field.Album, Field.AlbumArtist, Field.Genre, Field.Date, Field.Track, Field.Disc }
             .Select(f => new FieldEditor(f, Commit)));
@@ -51,7 +52,6 @@ public sealed partial class MainViewModel : ObservableObject
         {
             library = store.LoadLibrary();
             foreach (var receipt in store.History()) History.Add(new ReceiptItem(receipt));
-            Status = library.Project.Tracks.Count == 0 ? "Add music to get started" : "Workspace ready";
         }
         catch (Exception e)
         {
