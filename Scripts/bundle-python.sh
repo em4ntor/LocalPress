@@ -5,7 +5,8 @@ set -euo pipefail
 src="/Library/Frameworks/Python.framework/Versions/3.13"
 dest="$1"
 mkdir -p "$dest/bin" "$dest/lib"
-cp "$src/LICENSE" "$dest/"
+# The framework-level LICENSE is not in every install; the standard library always carries one.
+if [ -f "$src/LICENSE" ]; then cp "$src/LICENSE" "$dest/"; else cp "$src/lib/python3.13/LICENSE.txt" "$dest/LICENSE"; fi
 rsync -a --delete --exclude site-packages --exclude __pycache__ --exclude '*.pyc' \
     --exclude /test --exclude /idlelib --exclude /tkinter --exclude '_tkinter*.so' \
     --exclude /ensurepip --exclude '/config-*' "$src/lib/python3.13/" "$dest/lib/python3.13/"

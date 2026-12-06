@@ -1,0 +1,39 @@
+# Keeps the converter engine, the Windows app's packages and the CI actions current.
+# Each pull request is built and tested on macOS and Windows before it can be merged.
+version: 2
+updates:
+  # The converter's Python packages. yt-dlp has to keep up with the sites it downloads from,
+  # so check weekly and bump everything in one pull request (the packages are tested together).
+  - package-ecosystem: pip
+    directory: /Engine
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      engine:
+        patterns: ["*"]
+    commit-message:
+      prefix: Engine
+
+  - package-ecosystem: nuget
+    directories:
+      - /Windows/src/LocalPress.App
+      - /Windows/src/LocalPress.Core
+      - /Windows/tests/LocalPress.Core.Tests
+    schedule:
+      interval: monthly
+    groups:
+      windows:
+        patterns: ["*"]
+    commit-message:
+      prefix: Windows
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: CI
