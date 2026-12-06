@@ -1,0 +1,57 @@
+# Builds the Mac app on Apple Silicon and runs the tests, including real conversions with the bundled engine.
+name: macOS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: macos-26
+    env:
+      PYTHON_VERSION: "3.13.17"
+      PYTHON_SHA256: 3053592af66128269efab37fe7851a4894920b27c442aeec99ce4d34d17c07e3
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Use the newest Xcode
+        # The Liquid Glass icon and the macOS 26 look need Xcode 26's SDK and actool.
+        run: |
+          xcode="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          echo "DEVELOPER_DIR=$xcode/Contents/Developer" >> "$GITHUB_ENV"
+          "$xcode/Contents/Developer/usr/bin/xcodebuild" -version
+
+      - name: Install Python from python.org
+        # package.sh bundles python.org's relocatable framework build as the converter runtime.
+        run: |
+          curl -fsSL --retry 3 -o python.pkg "https://www.python.org/ftp/python/$PYTHON_VERSION/python-$PYTHON_VERSION-macos11.pkg"
+          echo "$PYTHON_SHA256  python.pkg" | shasum -a 256 -c -
+          sudo installer -pkg python.pkg -target / > /dev/null
+          /Library/Frameworks/Python.framework/Versions/3.13/bin/python3.13 --version
+
+      - name: Build the app
+        run: ./Scripts/package.sh < /dev/null
+
+      - name: Test
+        env:
+          LOCALPRESS_ENGINE: ${{ github.workspace }}/dist/LocalPress.app/Contents/Resources/MediaPress
+        run: ./Scripts/swift.sh test --disable-xctest < /dev/null
+
+      - name: Check the engine and link downloader start
+        run: |
+          engine=dist/LocalPress.app/Contents/Resources/MediaPress
+          PYTHONPATH="$engine/packages" "$engine/runtime/bin/python3" -B -c "import yt_dlp, mutagen, imageio_ffmpeg; print(yt_dlp.version.__version__)"
+
+      - name: Zip the app
+        run: ditto -c -k --sequesterRsrc --keepParent dist/LocalPress.app dist/LocalPress-macOS.zip
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: LocalPress-macOS
+          path: dist/LocalPress-macOS.zip
+          if-no-files-found: error
