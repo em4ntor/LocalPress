@@ -1,0 +1,98 @@
+<local:DialogWindow xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:LocalPress.App"
+        xmlns:core="using:LocalPress.Core"
+        x:Class="LocalPress.App.LookupWindow"
+        x:DataType="local:LookupModel"
+        Title="Look Up Metadata" Width="820">
+  <StackPanel Margin="24,20" Spacing="8">
+    <TextBlock Classes="title" Text="Look Up Metadata" />
+    <TextBlock Classes="secondary" Text="Search MusicBrainz, preview a release’s tags and cover, and choose what to apply." />
+    <Grid ColumnDefinitions="*,*,Auto" Margin="0,8,0,0">
+      <TextBox Text="{Binding Title}" PlaceholderText="Recording title" Margin="0,0,8,0" />
+      <TextBox Grid.Column="1" Text="{Binding Artist}" PlaceholderText="Artist (optional)" Margin="0,0,8,0" />
+      <Button Grid.Column="2" Classes="accent" Content="Search" Command="{Binding SearchCommand}" IsDefault="True" IsEnabled="{Binding Idle}" />
+    </Grid>
+    <Grid ColumnDefinitions="2*,1.6*,2*,60,56" Margin="12,6,12,0">
+      <TextBlock Classes="columnheader" Text="Title" />
+      <TextBlock Grid.Column="1" Classes="columnheader" Text="Artist" />
+      <TextBlock Grid.Column="2" Classes="columnheader" Text="Release" />
+      <TextBlock Grid.Column="3" Classes="columnheader" Text="Year" />
+      <TextBlock Grid.Column="4" Classes="columnheader" Text="Country" />
+    </Grid>
+    <Border Classes="card" Padding="4" Height="180">
+      <Panel>
+        <ListBox ItemsSource="{Binding Hits}" SelectedItem="{Binding Hit}" Background="Transparent">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="core:CatalogHit">
+              <Grid ColumnDefinitions="2*,1.6*,2*,60,56">
+                <TextBlock Text="{Binding TitleText}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                <TextBlock Grid.Column="1" Text="{Binding ArtistText}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                <TextBlock Grid.Column="2" Classes="secondary" Text="{Binding AlbumText}" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                <TextBlock Grid.Column="3" Classes="secondary" Text="{Binding YearText}" />
+                <TextBlock Grid.Column="4" Classes="secondary" Text="{Binding Country}" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <ProgressBar IsIndeterminate="True" IsVisible="{Binding Busy}" Width="160" VerticalAlignment="Center" />
+      </Panel>
+    </Border>
+    <TextBlock Classes="secondary" Text="{Binding Message}" TextWrapping="Wrap" />
+
+    <Border Classes="card" Margin="0,4,0,0">
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Text="Preview Changes" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+            <Button Content="All" Command="{Binding AllPartsCommand}" />
+            <Button Content="Tags Only" Command="{Binding TagsOnlyCommand}" />
+            <Button Content="Cover Only" Command="{Binding CoverOnlyCommand}" />
+          </StackPanel>
+        </Grid>
+        <TextBlock Classes="secondary" Text="Select a match to preview its tags and cover before applying them." IsVisible="{Binding NoHit}" Margin="0,20" HorizontalAlignment="Center" />
+        <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasHit}">
+          <StackPanel Spacing="8">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <StackPanel Spacing="4">
+                <Border Width="96" Height="96" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource PlaceholderBrush}">
+                  <Image Source="{Binding CurrentCover}" Stretch="UniformToFill" />
+                </Border>
+                <TextBlock Classes="secondary caption" Text="Current" HorizontalAlignment="Center" />
+              </StackPanel>
+              <TextBlock Classes="secondary" Text="→" VerticalAlignment="Center" Margin="0,0,0,18" />
+              <StackPanel Spacing="4">
+                <Border Width="96" Height="96" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource PlaceholderBrush}">
+                  <Panel>
+                    <TextBlock Classes="secondary caption" Text="{Binding CoverState}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Image Source="{Binding NewCover}" Stretch="UniformToFill" />
+                  </Panel>
+                </Border>
+                <TextBlock Classes="secondary caption" Text="MusicBrainz" HorizontalAlignment="Center" />
+              </StackPanel>
+            </StackPanel>
+            <CheckBox Content="Front Cover" IsChecked="{Binding UseCover}" />
+          </StackPanel>
+          <ItemsControl Grid.Column="1" ItemsSource="{Binding Changes}" Margin="22,0,0,0">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="local:ChangeRow">
+                <Grid ColumnDefinitions="130,*,24,*" Margin="0,2" Opacity="{Binding Dim}">
+                  <CheckBox Content="{Binding Label}" IsChecked="{Binding Included}" />
+                  <TextBlock Grid.Column="1" Classes="secondary" Text="{Binding Current}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                             TextDecorations="{Binding Changed, Converter={x:Static local:Converters.Strike}}" />
+                  <TextBlock Grid.Column="2" Classes="secondary" Text="→" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="3" Text="{Binding New}" Classes.changed="{Binding Changed}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+      <Button Content="Close" Click="Cancel" />
+      <Button Classes="accent" Content="{Binding ApplyLabel}" Command="{Binding ApplyCommand}" IsEnabled="{Binding CanApply}" />
+    </StackPanel>
+  </StackPanel>
+</local:DialogWindow>

@@ -48,6 +48,7 @@ The Windows build bundles the same converter packages as above (the `win_amd64` 
 | .NET runtime | 10.0 | MIT | https://github.com/dotnet/runtime |
 | Avalonia (with Skia and HarfBuzz) | 12.2.1 | MIT | https://github.com/AvaloniaUI/Avalonia |
 | CommunityToolkit.Mvvm | 8.4.2 | MIT | https://github.com/CommunityToolkit/dotnet |
+| NAudio (NAudio.Core, NAudio.WinMM) | 2.2.1 | MIT | https://github.com/naudio/NAudio |
 | TagLib# (TagLibSharp) | 2.3.0 | **LGPL-2.1** | https://github.com/mono/taglib-sharp |
 
 TagLib# ships as a separate `TagLibSharp.dll` beside `LocalPress.exe` so it can be replaced with a modified build. The FFmpeg 9.0.2 source is included in the GPL sources zip with each release.

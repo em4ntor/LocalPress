@@ -53,7 +53,7 @@ public sealed class Engine(string directory)
 
     /// Run one conversion. `progress` gets the stage and a 0-1 fraction when known. Returns the file and uploader.
     public async Task<(string File, string? Uploader)> Convert(string source, string format, string quality, string folder,
-        Action<string, double?> progress, CancellationToken cancel)
+        Action<string, double?> progress, CancellationToken cancel, ClipRange? clip = null)
     {
         System.IO.Directory.CreateDirectory(folder);
         var work = Path.Combine(folder, ".localpress-" + Guid.NewGuid().ToString("N"));
@@ -68,6 +68,8 @@ public sealed class Engine(string directory)
             };
             foreach (var arg in new[] { "-B", "-s", "-u", Path.Combine(Directory, "converter.py"), link, format, quality, work })
                 info.ArgumentList.Add(arg);
+            if (clip is not null)
+                info.ArgumentList.Add(JsonSerializer.Serialize(new { start = clip.Start, end = clip.End }));
             info.Environment["PYTHONPATH"] = Path.Combine(Directory, "packages");
             info.Environment["PYTHONUTF8"] = "1";
             info.Environment["PYTHONIOENCODING"] = "utf-8";

@@ -1,0 +1,64 @@
+<local:DialogWindow xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:LocalPress.App"
+        xmlns:core="using:LocalPress.Core"
+        x:Class="LocalPress.App.FolderReleaseWindow"
+        x:DataType="local:FolderReleaseModel"
+        Title="Set Up Collection" Width="640">
+  <StackPanel Margin="24,20" Spacing="8">
+    <TextBlock Classes="title" Text="Set Up Collection" />
+    <TextBlock Classes="secondary" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+    <Grid ColumnDefinitions="Auto,*" Margin="0,10,0,0">
+      <StackPanel Spacing="6">
+        <Border Width="128" Height="128" CornerRadius="8" ClipToBounds="True" Background="{DynamicResource PlaceholderBrush}">
+          <Panel>
+            <PathIcon Width="36" Height="36" Foreground="{DynamicResource SecondaryTextBrush}" Data="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z" />
+            <Image Source="{Binding CoverImage}" Stretch="UniformToFill" />
+          </Panel>
+        </Border>
+        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+          <Button Content="Choose…" Command="{Binding ChooseCoverCommand}" />
+          <Button Content="None" Command="{Binding RemoveCoverCommand}" IsVisible="{Binding HasCover}" />
+        </StackPanel>
+      </StackPanel>
+      <Grid Grid.Column="1" ColumnDefinitions="100,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="10" Margin="18,0,0,0">
+        <TextBlock Text="Name" VerticalAlignment="Center" />
+        <TextBox Grid.Column="1" Text="{Binding Name}" />
+        <TextBlock Grid.Row="1" Text="Album artist" VerticalAlignment="Center" />
+        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding Artist}" PlaceholderText="Optional" />
+        <TextBlock Grid.Row="2" Text="Kind" VerticalAlignment="Center" />
+        <ComboBox Grid.Row="2" Grid.Column="1" ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}" HorizontalAlignment="Stretch">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="core:ReleaseKind">
+              <TextBlock Text="{Binding Converter={x:Static local:Converters.KindName}}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+      </Grid>
+    </Grid>
+    <Grid ColumnDefinitions="*,Auto" Margin="0,10,0,0">
+      <TextBlock Classes="header" Text="Track order" Margin="0" VerticalAlignment="Center" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+        <Button Content="Move Up" Command="{Binding UpCommand}" />
+        <Button Content="Move Down" Command="{Binding DownCommand}" />
+      </StackPanel>
+    </Grid>
+    <Border Classes="card" Padding="4" Height="220">
+      <ListBox ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" Background="Transparent">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="local:OrderRow">
+            <Grid ColumnDefinitions="48,*">
+              <TextBlock Classes="secondary" Text="{Binding Number}" />
+              <TextBlock Grid.Column="1" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Border>
+    <CheckBox Content="Number tracks in this order" IsChecked="{Binding Number}" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+      <Button Content="Not Now" Click="Cancel" />
+      <Button Classes="accent" Content="Create Collection" IsDefault="True" IsEnabled="{Binding CanConfirm}" Click="Confirm" />
+    </StackPanel>
+  </StackPanel>
+</local:DialogWindow>

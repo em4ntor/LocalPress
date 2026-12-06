@@ -1,0 +1,57 @@
+<local:DialogWindow xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:LocalPress.App"
+        x:Class="LocalPress.App.TrimWindow"
+        x:DataType="local:TrimModel"
+        Title="Trim or Split" Width="820">
+  <StackPanel Margin="24,20" Spacing="8">
+    <TextBlock Classes="title" Text="Trim or Split" />
+    <TextBlock Classes="secondary" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+    <ComboBox ItemsSource="{Binding Files}" SelectedItem="{Binding File}" IsVisible="{Binding SeveralFiles}" HorizontalAlignment="Stretch" Margin="0,6,0,0" />
+    <Border Classes="card" Padding="10" Margin="0,6,0,0">
+      <Panel Height="150">
+        <local:WaveformView x:Name="Wave" Waveform="{Binding Waveform}" Ranges="{Binding Ranges}"
+                            Position="{Binding Player.Position}" ShowPosition="{Binding Player.HasTrack}" />
+        <TextBlock Classes="secondary" Text="{Binding Message}" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" />
+      </Panel>
+    </Border>
+    <Grid ColumnDefinitions="Auto,*,Auto">
+      <Button Command="{Binding TogglePlayCommand}" ToolTip.Tip="Play or pause. Click the waveform to play from there.">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Panel>
+            <PathIcon Width="12" Height="12" Data="M8 5v14l11-7z" IsVisible="{Binding !Player.Playing}" />
+            <PathIcon Width="12" Height="12" Data="M6 19h4V5H6v14zm8-14v14h4V5h-4z" IsVisible="{Binding Player.Playing}" />
+          </Panel>
+          <TextBlock Text="Preview" />
+        </StackPanel>
+      </Button>
+      <TextBlock Grid.Column="1" Classes="secondary" Margin="10,0" VerticalAlignment="Center"
+                 Text="{Binding Player.PositionText}" IsVisible="{Binding Player.HasTrack}" />
+      <Button Grid.Column="2" Content="Clear All" Command="{Binding ClearCommand}" IsVisible="{Binding HasRanges}" />
+    </Grid>
+    <TextBlock Classes="header" Text="Ranges" />
+    <Border Classes="card" Padding="12,6" MaxHeight="200">
+      <Panel>
+        <TextBlock Classes="secondary" Text="No ranges yet: the whole recording is converted." IsVisible="{Binding !HasRanges}" Margin="0,6" />
+        <ScrollViewer>
+          <ItemsControl ItemsSource="{Binding Ranges}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="local:RangeItem">
+                <Grid ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,3">
+                  <TextBlock Text="{Binding Text}" FontFamily="Cascadia Mono,Consolas,Menlo,monospace" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Classes="secondary" Text="{Binding Length}" VerticalAlignment="Center" Margin="12,0" />
+                  <Button Grid.Column="2" Content="Play" Command="{Binding $parent[local:DialogWindow].((local:TrimModel)DataContext).PlayRangeCommand}" CommandParameter="{Binding}" Margin="0,0,6,0" />
+                  <Button Grid.Column="3" Content="Remove" Command="{Binding RemoveCommand}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Panel>
+    </Border>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+      <Button Content="Cancel" Click="Cancel" />
+      <Button Classes="accent" Content="Use These Ranges" IsDefault="True" Click="Confirm" />
+    </StackPanel>
+  </StackPanel>
+</local:DialogWindow>

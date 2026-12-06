@@ -1,0 +1,17 @@
+<local:DialogWindow xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:LocalPress.App"
+        x:Class="LocalPress.App.PromptWindow"
+        x:DataType="local:PromptModel"
+        Title="{Binding Title}" Width="420">
+  <StackPanel Margin="24,20" Spacing="8">
+    <TextBlock Classes="title" Text="{Binding Title}" />
+    <TextBlock Classes="secondary" Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <TextBox x:Name="Field" Text="{Binding Text}" PlaceholderText="{Binding Label}" IsVisible="{Binding HasField}" Margin="0,6,0,0" />
+    <TextBlock Text="{Binding Issue}" Foreground="{DynamicResource CriticalBrush}" IsVisible="{Binding Issue, Converter={x:Static ObjectConverters.IsNotNull}}" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+      <Button Content="Cancel" Click="Cancel" />
+      <Button Classes="accent" Content="{Binding Action}" IsDefault="True" IsEnabled="{Binding CanConfirm}" Click="Confirm" />
+    </StackPanel>
+  </StackPanel>
+</local:DialogWindow>

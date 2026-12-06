@@ -122,7 +122,9 @@ The converter (`Engine/converter.py`) runs on a bundled copy of Python 3.13, so 
 
 ## Windows
 
-`Windows/` holds LocalPress for Windows 10 and 11 (x64), built with .NET 10 and [Avalonia](https://avaloniaui.net). It shares the converter (`Engine/converter.py` and the pinned packages) and the verification approach with the Mac app, and sends to **Spotify** or a folder; Apple Music on Windows can't be automated. It covers the library, multi-track tag and artwork editing, Convert, Send and Export History. Collections, MusicBrainz lookups, the player and visual trimming are Mac-only for now.
+`Windows/` holds LocalPress for Windows 10 and 11 (x64), built with .NET 10 and [Avalonia](https://avaloniaui.net). It shares the converter (`Engine/converter.py` and the pinned packages) and the verification approach with the Mac app, and has the same features: projects, collections (albums, EPs and more, with shared defaults and track numbering), multi-track tag and artwork editing with undo, MusicBrainz lookups, tags from filenames, duplicate and release checks, side-by-side comparison, a player, visual trimming and splitting, Convert with presets and a queue, and Export History.
+
+It sends to **Apple Music**, **Spotify** or a folder. Apple Music for Windows (and iTunes) has no scripting interface, so LocalPress hands verified copies to its *Automatically Add to Apple Music* folder, which Apple Music watches, then checks whether each copy was imported or moved to *Not Added*. LocalPress finds that folder in your Music folder; if your Apple Music media folder is elsewhere, choose it in Settings. Editing an existing Apple Music library entry needs scripting, so that one stays Mac-only.
 
 To install, download `LocalPress-<version>-Windows-x64.zip` from Releases, unzip it somewhere permanent and open `LocalPress.exe`. It isn't signed, so Windows SmartScreen asks first: click **More info**, then **Run anyway**.
 

@@ -1,0 +1,55 @@
+<local:DialogWindow xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:LocalPress.App"
+        x:Class="LocalPress.App.CompareWindow"
+        x:DataType="local:CompareModel"
+        Title="Compare Possible Duplicates" Width="720">
+  <StackPanel Margin="24,20" Spacing="8">
+    <TextBlock Classes="title" Text="Compare Possible Duplicates" />
+    <TextBlock Classes="secondary" Text="Keep one entry. Both files stay on disk, and you can undo this." />
+    <Grid ColumnDefinitions="120,*,*" Margin="0,12,0,0">
+      <StackPanel Grid.Column="1" Spacing="6" Margin="0,0,12,0">
+        <Border Width="96" Height="96" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource PlaceholderBrush}" HorizontalAlignment="Left">
+          <Image Source="{Binding A.Cover}" Stretch="UniformToFill" />
+        </Border>
+        <TextBlock Text="{Binding A.Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Classes="secondary caption" Text="{Binding A.Path}" TextWrapping="Wrap" />
+        <TextBlock Classes="secondary caption" Text="{Binding A.Details}" />
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Button Content="Play" Command="{Binding PlayACommand}" />
+          <Button Content="Keep This" Command="{Binding KeepACommand}" />
+        </StackPanel>
+      </StackPanel>
+      <StackPanel Grid.Column="2" Spacing="6">
+        <Border Width="96" Height="96" CornerRadius="6" ClipToBounds="True" Background="{DynamicResource PlaceholderBrush}" HorizontalAlignment="Left">
+          <Image Source="{Binding B.Cover}" Stretch="UniformToFill" />
+        </Border>
+        <TextBlock Text="{Binding B.Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Classes="secondary caption" Text="{Binding B.Path}" TextWrapping="Wrap" />
+        <TextBlock Classes="secondary caption" Text="{Binding B.Details}" />
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Button Content="Play" Command="{Binding PlayBCommand}" />
+          <Button Content="Keep This" Command="{Binding KeepBCommand}" />
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+    <Border Classes="card" Margin="0,8,0,0" MaxHeight="300">
+      <ScrollViewer>
+        <ItemsControl ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="local:CompareRow">
+              <Grid ColumnDefinitions="106,*,*" Margin="0,3">
+                <TextBlock Classes="secondary" Text="{Binding Label}" />
+                <TextBlock Grid.Column="1" Text="{Binding Left}" Classes.changed="{Binding Differs}" TextWrapping="Wrap" Margin="0,0,12,0" />
+                <TextBlock Grid.Column="2" Text="{Binding Right}" Classes.changed="{Binding Differs}" TextWrapping="Wrap" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Border>
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+      <Button Content="Done" IsDefault="True" Click="Cancel" />
+    </StackPanel>
+  </StackPanel>
+</local:DialogWindow>

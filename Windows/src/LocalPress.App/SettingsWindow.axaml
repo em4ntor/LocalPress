@@ -1,0 +1,90 @@
+<local:DialogWindow xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:LocalPress.App"
+        xmlns:core="using:LocalPress.Core"
+        x:Class="LocalPress.App.SettingsWindow"
+        x:DataType="local:SettingsModel"
+        Title="Settings" Width="600">
+  <StackPanel Margin="24,20" Spacing="6">
+    <TextBlock Classes="title" Text="Settings" />
+
+    <TextBlock Classes="header" Text="Apple Music" />
+    <Border Classes="card">
+      <StackPanel Spacing="8">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <TextBlock Text="Automatically Add folder" VerticalAlignment="Center" Margin="0,0,12,0" />
+          <TextBlock Grid.Column="1" Classes="secondary" Text="{Binding AppleMusicFolder}" VerticalAlignment="Center" TextTrimming="PrefixCharacterEllipsis" ToolTip.Tip="{Binding AppleMusicFolder}" />
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" Margin="10,0,0,0">
+            <Button Content="Find Automatically" Command="{Binding FindAppleMusicCommand}" IsVisible="{Binding AppleMusicChosen}" />
+            <Button Content="Choose…" Command="{Binding ChooseAppleMusicCommand}" />
+          </StackPanel>
+        </Grid>
+        <TextBlock Classes="secondary caption" TextWrapping="Wrap" Text="{x:Static local:SendModel.AppleMusicSetup}" />
+        <CheckBox Content="Skip tracks already sent" IsChecked="{Binding SkipDuplicates}" />
+      </StackPanel>
+    </Border>
+
+    <TextBlock Classes="header" Text="Spotify" />
+    <Border Classes="card">
+      <StackPanel Spacing="8">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <TextBlock Text="Spotify folder" VerticalAlignment="Center" Margin="0,0,12,0" />
+          <TextBlock Grid.Column="1" Classes="secondary" Text="{Binding SpotifyFolder}" VerticalAlignment="Center" TextTrimming="PrefixCharacterEllipsis" ToolTip.Tip="{Binding SpotifyFolder}" />
+          <Button Grid.Column="2" Content="Choose…" Command="{Binding ChooseSpotifyCommand}" Margin="10,0,0,0" />
+        </Grid>
+        <CheckBox Content="Open Spotify after sending" IsChecked="{Binding OpenSpotify}" />
+      </StackPanel>
+    </Border>
+
+    <TextBlock Classes="header" Text="Conversion" />
+    <Border Classes="card">
+      <StackPanel Spacing="8">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <TextBlock Text="Default folder" VerticalAlignment="Center" Margin="0,0,12,0" />
+          <TextBlock Grid.Column="1" Classes="secondary" Text="{Binding ConvertFolder}" VerticalAlignment="Center" TextTrimming="PrefixCharacterEllipsis" ToolTip.Tip="{Binding ConvertFolder}" />
+          <Button Grid.Column="2" Content="Choose…" Command="{Binding ChooseConvertCommand}" Margin="10,0,0,0" />
+        </Grid>
+        <TextBlock Text="Presets" Margin="0,6,0,0" />
+        <TextBlock Classes="secondary caption" Text="Save conversion settings from the Convert page to reuse them here." IsVisible="{Binding NoPresets}" />
+        <ItemsControl ItemsSource="{Binding Presets}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="core:ConversionPreset">
+              <Grid ColumnDefinitions="*,Auto" Margin="0,3">
+                <StackPanel>
+                  <TextBlock Text="{Binding Name}" />
+                  <TextBlock Classes="secondary caption" Text="{Binding Summary}" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Delete" VerticalAlignment="Center"
+                        Command="{Binding $parent[local:DialogWindow].((local:SettingsModel)DataContext).DeletePresetCommand}" CommandParameter="{Binding}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </Border>
+
+    <TextBlock Classes="header" Text="Storage" />
+    <Border Classes="card">
+      <StackPanel Spacing="8">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel>
+            <TextBlock Text="Workspace data" />
+            <TextBlock Classes="secondary caption" Text="{Binding WorkspaceFolder}" TextWrapping="Wrap" />
+          </StackPanel>
+          <Button Grid.Column="1" Content="Show" Command="{Binding ShowWorkspaceCommand}" VerticalAlignment="Center" />
+        </Grid>
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel>
+            <TextBlock Text="Prepared Apple Music copies" />
+            <TextBlock Classes="secondary caption" Text="Verified copies are kept here after Apple Music imports them." TextWrapping="Wrap" />
+          </StackPanel>
+          <Button Grid.Column="1" Content="Show" Command="{Binding ShowPreparedCommand}" VerticalAlignment="Center" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,14,0,0">
+      <Button Classes="accent" Content="Done" IsDefault="True" Click="Confirm" />
+    </StackPanel>
+  </StackPanel>
+</local:DialogWindow>

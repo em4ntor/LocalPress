@@ -1,0 +1,51 @@
+<local:DialogWindow xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:LocalPress.App"
+        xmlns:core="using:LocalPress.Core"
+        x:Class="LocalPress.App.FilenameTagsWindow"
+        x:DataType="local:FilenameTagsModel"
+        Title="Tags from Filenames" Width="720">
+  <StackPanel Margin="24,20" Spacing="8">
+    <TextBlock Classes="title" Text="Tags from Filenames" />
+    <TextBlock Classes="secondary" Text="Preview title, artist and track number changes. Bold values are new." />
+    <ListBox ItemsSource="{Binding Patterns}" SelectedItem="{Binding Pattern}" Classes="segmented" Margin="0,8,0,0">
+      <ListBox.ItemsPanel>
+        <ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate>
+      </ListBox.ItemsPanel>
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="core:FilenamePattern">
+          <TextBlock Text="{Binding Converter={x:Static local:Converters.PatternName}}" HorizontalAlignment="Center" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <Grid ColumnDefinitions="2*,50,1.2*,1.6*" Margin="12,8,12,0">
+      <TextBlock Classes="columnheader" Text="File" />
+      <TextBlock Grid.Column="1" Classes="columnheader" Text="#" />
+      <TextBlock Grid.Column="2" Classes="columnheader" Text="Artist" />
+      <TextBlock Grid.Column="3" Classes="columnheader" Text="Title" />
+    </Grid>
+    <Border Classes="card" Padding="12,6" Height="280">
+      <ScrollViewer>
+        <ItemsControl ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="local:FilenameRow">
+              <Grid ColumnDefinitions="2*,50,1.2*,1.6*" Margin="0,4">
+                <TextBlock Text="{Binding File}" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" ToolTip.Tip="{Binding File}" />
+                <TextBlock Grid.Column="1" Text="{Binding Number}" Classes.changed="{Binding NumberChanged}" />
+                <TextBlock Grid.Column="2" Text="{Binding Artist}" Classes.changed="{Binding ArtistChanged}" TextTrimming="CharacterEllipsis" Margin="0,0,10,0" />
+                <TextBlock Grid.Column="3" Text="{Binding Title}" Classes.changed="{Binding TitleChanged}" TextTrimming="CharacterEllipsis" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Border>
+    <Grid ColumnDefinitions="*,Auto" Margin="0,12,0,0">
+      <TextBlock Classes="secondary" Text="{Binding Summary}" VerticalAlignment="Center" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+        <Button Content="Cancel" Click="Cancel" />
+        <Button Classes="accent" Content="{Binding ActionTitle}" IsDefault="True" IsEnabled="{Binding CanApply}" Click="Confirm" />
+      </StackPanel>
+    </Grid>
+  </StackPanel>
+</local:DialogWindow>

@@ -1,0 +1,44 @@
+<local:DialogWindow xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:LocalPress.App"
+        x:Class="LocalPress.App.AssignWindow"
+        x:DataType="local:AssignModel"
+        Title="Add to Collection" Width="600">
+  <StackPanel Margin="24,20" Spacing="8">
+    <TextBlock Classes="title" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+    <TextBlock Classes="secondary" Text="{Binding Subtitle}" TextWrapping="Wrap" />
+    <ComboBox ItemsSource="{Binding TrackTitles}" SelectedIndex="{Binding PreviewIndex}" IsVisible="{Binding Several}" HorizontalAlignment="Stretch" Margin="0,6,0,0" />
+    <Border Classes="card" Margin="0,6,0,0">
+      <Grid ColumnDefinitions="140,*,24,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
+        <TextBlock Classes="secondary caption" Text="Apply" />
+        <TextBlock Grid.Column="1" Classes="secondary caption" Text="Current" />
+        <TextBlock Grid.Column="3" Classes="secondary caption" Text="After adding" />
+        <CheckBox Grid.Row="1" Content="Album" IsChecked="{Binding Album}" />
+        <TextBlock Grid.Row="1" Grid.Column="1" Classes="secondary" Text="{Binding AlbumBefore}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        <TextBlock Grid.Row="1" Grid.Column="2" Classes="secondary" Text="→" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="1" Grid.Column="3" FontWeight="SemiBold" Text="{Binding AlbumAfter}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        <TextBlock Grid.Row="2" Text="Artist" Margin="28,0,0,0" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="2" Grid.Column="1" Classes="secondary" Text="{Binding ArtistBefore}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        <TextBlock Grid.Row="2" Grid.Column="2" Classes="secondary" Text="→" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="2" Grid.Column="3" FontWeight="SemiBold" Text="{Binding ArtistAfter}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        <CheckBox Grid.Row="3" Content="Album artist" IsChecked="{Binding Artist}" />
+        <TextBlock Grid.Row="3" Grid.Column="1" Classes="secondary" Text="{Binding AlbumArtistBefore}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        <TextBlock Grid.Row="3" Grid.Column="2" Classes="secondary" Text="→" VerticalAlignment="Center" />
+        <TextBlock Grid.Row="3" Grid.Column="3" FontWeight="SemiBold" Text="{Binding AlbumArtistAfter}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        <CheckBox Grid.Row="4" Content="Artwork" IsChecked="{Binding Cover}" VerticalAlignment="Center" />
+        <Border Grid.Row="4" Grid.Column="1" Width="64" Height="64" CornerRadius="5" ClipToBounds="True" HorizontalAlignment="Left" Background="{DynamicResource PlaceholderBrush}">
+          <Image Source="{Binding CoverBefore}" Stretch="UniformToFill" />
+        </Border>
+        <TextBlock Grid.Row="4" Grid.Column="2" Classes="secondary" Text="→" VerticalAlignment="Center" />
+        <Border Grid.Row="4" Grid.Column="3" Width="64" Height="64" CornerRadius="5" ClipToBounds="True" HorizontalAlignment="Left" Background="{DynamicResource PlaceholderBrush}">
+          <Image Source="{Binding CoverAfter}" Stretch="UniformToFill" />
+        </Border>
+      </Grid>
+    </Border>
+    <TextBlock Classes="secondary caption" Text="Unchecked values stay as the track’s own. Track edits always take priority over collection defaults." TextWrapping="Wrap" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,12,0,0">
+      <Button Content="Cancel" Click="Cancel" />
+      <Button Classes="accent" Content="Add to Collection" IsDefault="True" Click="Confirm" />
+    </StackPanel>
+  </StackPanel>
+</local:DialogWindow>

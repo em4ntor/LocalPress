@@ -27,6 +27,12 @@ public static class Tags
             [Field.Lyrics] = t.Lyrics ?? "",
             [Field.Bpm] = t.BeatsPerMinute == 0 ? "" : t.BeatsPerMinute.ToString(),
             [Field.Copyright] = t.Copyright ?? "",
+            [Field.SortTitle] = t.TitleSort ?? "",
+            [Field.SortArtist] = string.Join("; ", t.PerformersSort ?? []),
+            [Field.SortAlbum] = t.AlbumSort ?? "",
+            [Field.Producer] = Custom(file, "PRODUCER") ?? "",
+            [Field.Featured] = Custom(file, "FEATUREDARTISTS") ?? "",
+            [Field.Compilation] = Compilation(file) switch { true => "1", false => "", null => "" },
         };
         return values.Where(v => v.Value.Length > 0).ToDictionary();
     }
@@ -75,6 +81,12 @@ public static class Tags
                 case Field.Lyrics: t.Lyrics = Empty(value); break;
                 case Field.Bpm: t.BeatsPerMinute = value.Length == 0 ? 0 : uint.Parse(value); break;
                 case Field.Copyright: t.Copyright = Empty(value); break;
+                case Field.SortTitle: t.TitleSort = Empty(value); break;
+                case Field.SortArtist: t.PerformersSort = List(value); break;
+                case Field.SortAlbum: t.AlbumSort = Empty(value); break;
+                case Field.Producer: SetCustom(file, "PRODUCER", value); break;
+                case Field.Featured: SetCustom(file, "FEATUREDARTISTS", value); break;
+                case Field.Compilation: SetCompilation(file, value == "1"); break;
             }
         }
         if (cover is not null)
@@ -93,6 +105,59 @@ public static class Tags
     }
 
     static string? Empty(string value) => value.Length == 0 ? null : value;
+
+    // Producer and featured artists have no standard field. Like the Mac app (TagLib), they are a TXXX frame in
+    // MP3 and an iTunes freeform atom in M4A. A producer stored in an ID3v2.4 TIPL frame is read too.
+    static string? Custom(TagLib.File file, string name)
+    {
+        if (Apple(file) is { } apple)
+            return apple.GetDashBox("com.apple.iTunes", name) is { Length: > 0 } box ? box : null;
+        if (file.GetTag(TagLib.TagTypes.Id3v2) is TagLib.Id3v2.Tag id3)
+        {
+            var frame = TagLib.Id3v2.UserTextInformationFrame.Get(id3, name, TagLib.StringType.UTF8, false, true);
+            if (frame?.Text is { Length: > 0 } text && string.Join("; ", text) is { Length: > 0 } joined) return joined;
+            if (name == "PRODUCER" && TagLib.Id3v2.TextInformationFrame.Get(id3, "TIPL", false) is { Text: { } pairs })
+            {
+                var names = pairs.Chunk(2).Where(p => p.Length == 2 && p[0].Equals("producer", StringComparison.OrdinalIgnoreCase)).Select(p => p[1]).ToList();
+                if (names.Count > 0) return string.Join("; ", names);
+            }
+        }
+        return null;
+    }
+
+    static void SetCustom(TagLib.File file, string name, string value)
+    {
+        if (Apple(file) is { } apple)
+        {
+            apple.SetDashBox("com.apple.iTunes", name, value.Length == 0 ? null : value);
+            return;
+        }
+        if (file.GetTag(TagLib.TagTypes.Id3v2, true) is TagLib.Id3v2.Tag id3)
+        {
+            var frame = TagLib.Id3v2.UserTextInformationFrame.Get(id3, name, TagLib.StringType.UTF8, false, true);
+            if (frame is not null) id3.RemoveFrame(frame);
+            if (name == "PRODUCER" && TagLib.Id3v2.TextInformationFrame.Get(id3, "TIPL", false) is { } tipl)
+            {
+                var others = (tipl.Text ?? []).Chunk(2).Where(p => p.Length == 2 && !p[0].Equals("producer", StringComparison.OrdinalIgnoreCase)).SelectMany(p => p).ToArray();
+                if (others.Length == 0) id3.RemoveFrame(tipl); else tipl.Text = others;
+            }
+            if (value.Length > 0)
+                TagLib.Id3v2.UserTextInformationFrame.Get(id3, name, TagLib.StringType.UTF8, true, true)!.Text = [value];
+        }
+    }
+
+    static TagLib.Mpeg4.AppleTag? Apple(TagLib.File file) =>
+        file is TagLib.Mpeg4.File ? file.GetTag(TagLib.TagTypes.Apple, true) as TagLib.Mpeg4.AppleTag : null;
+
+    static bool? Compilation(TagLib.File file) =>
+        Apple(file) is { } apple ? apple.IsCompilation
+        : file.GetTag(TagLib.TagTypes.Id3v2) is TagLib.Id3v2.Tag id3 ? id3.IsCompilation : null;
+
+    static void SetCompilation(TagLib.File file, bool on)
+    {
+        if (Apple(file) is { } apple) apple.IsCompilation = on;
+        else if (file.GetTag(TagLib.TagTypes.Id3v2, true) is TagLib.Id3v2.Tag id3) id3.IsCompilation = on;
+    }
 
     /// Length in seconds as decoded from the audio stream headers.
     public static double Duration(string path)
