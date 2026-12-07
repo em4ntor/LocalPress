@@ -3,7 +3,7 @@
 brotli==1.2.1
 certifi==2026.11.20
 charset-normalizer==3.5.3
-idna==3.20
+idna==3.21
 imageio-ffmpeg==0.8.2
 mutagen==1.48.1
 pycryptodomex==3.24.2
